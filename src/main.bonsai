@@ -43,11 +43,15 @@
                 <Selector>Value.Image</Selector>
               </Builder>
             </Expression>
-            <Expression xsi:type="SubscribeSubject">
-              <Name>LickStateL</Name>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="SubscribeSubject">
+                <Name>LickStateL</Name>
+              </Builder>
             </Expression>
-            <Expression xsi:type="SubscribeSubject">
-              <Name>LickStateR</Name>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="SubscribeSubject">
+                <Name>LickStateR</Name>
+              </Builder>
             </Expression>
             <Expression xsi:type="Disable">
               <Builder xsi:type="ExternalizedMapping">
@@ -122,7 +126,7 @@
                   <Expression xsi:type="Combinator">
                     <Combinator xsi:type="port:CreateSerialPort">
                       <port:Name>ArduinoPort</port:Name>
-                      <port:PortName>COM11</port:PortName>
+                      <port:PortName>COM7</port:PortName>
                       <port:BaudRate>115200</port:BaudRate>
                       <port:NewLine>\n</port:NewLine>
                       <port:Parity>None</port:Parity>
@@ -497,50 +501,52 @@
                 </Edges>
               </Workflow>
             </Expression>
-            <Expression xsi:type="GroupWorkflow">
-              <Name>Config</Name>
-              <Workflow>
-                <Nodes>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="rx:Timer">
-                      <rx:DueTime>PT1S</rx:DueTime>
-                    </Combinator>
-                  </Expression>
-                  <Expression xsi:type="beh:CreateMessage">
-                    <harp:MessageType>Write</harp:MessageType>
-                    <harp:Payload xsi:type="beh:CreatePulseDO1Payload">
-                      <beh:PulseDO1>100</beh:PulseDO1>
-                    </harp:Payload>
-                  </Expression>
-                  <Expression xsi:type="beh:CreateMessage">
-                    <harp:MessageType>Write</harp:MessageType>
-                    <harp:Payload xsi:type="beh:CreatePulseDO2Payload">
-                      <beh:PulseDO2>100</beh:PulseDO2>
-                    </harp:Payload>
-                  </Expression>
-                  <Expression xsi:type="beh:CreateMessage">
-                    <harp:MessageType>Write</harp:MessageType>
-                    <harp:Payload xsi:type="beh:CreateOutputPulseEnablePayload">
-                      <beh:OutputPulseEnable>DO1 DO2</beh:OutputPulseEnable>
-                    </harp:Payload>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="rx:Merge" />
-                  </Expression>
-                  <Expression xsi:type="MulticastSubject">
-                    <Name>BehaviorCommands</Name>
-                  </Expression>
-                </Nodes>
-                <Edges>
-                  <Edge From="0" To="1" Label="Source1" />
-                  <Edge From="0" To="2" Label="Source1" />
-                  <Edge From="0" To="3" Label="Source1" />
-                  <Edge From="1" To="4" Label="Source1" />
-                  <Edge From="2" To="4" Label="Source2" />
-                  <Edge From="3" To="4" Label="Source3" />
-                  <Edge From="4" To="5" Label="Source1" />
-                </Edges>
-              </Workflow>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="GroupWorkflow">
+                <Name>Config</Name>
+                <Workflow>
+                  <Nodes>
+                    <Expression xsi:type="Combinator">
+                      <Combinator xsi:type="rx:Timer">
+                        <rx:DueTime>PT1S</rx:DueTime>
+                      </Combinator>
+                    </Expression>
+                    <Expression xsi:type="beh:CreateMessage">
+                      <harp:MessageType>Write</harp:MessageType>
+                      <harp:Payload xsi:type="beh:CreatePulseDO1Payload">
+                        <beh:PulseDO1>100</beh:PulseDO1>
+                      </harp:Payload>
+                    </Expression>
+                    <Expression xsi:type="beh:CreateMessage">
+                      <harp:MessageType>Write</harp:MessageType>
+                      <harp:Payload xsi:type="beh:CreatePulseDO2Payload">
+                        <beh:PulseDO2>100</beh:PulseDO2>
+                      </harp:Payload>
+                    </Expression>
+                    <Expression xsi:type="beh:CreateMessage">
+                      <harp:MessageType>Write</harp:MessageType>
+                      <harp:Payload xsi:type="beh:CreateOutputPulseEnablePayload">
+                        <beh:OutputPulseEnable>DO1 DO2</beh:OutputPulseEnable>
+                      </harp:Payload>
+                    </Expression>
+                    <Expression xsi:type="Combinator">
+                      <Combinator xsi:type="rx:Merge" />
+                    </Expression>
+                    <Expression xsi:type="MulticastSubject">
+                      <Name>BehaviorCommands</Name>
+                    </Expression>
+                  </Nodes>
+                  <Edges>
+                    <Edge From="0" To="1" Label="Source1" />
+                    <Edge From="0" To="2" Label="Source1" />
+                    <Edge From="0" To="3" Label="Source1" />
+                    <Edge From="1" To="4" Label="Source1" />
+                    <Edge From="2" To="4" Label="Source2" />
+                    <Edge From="3" To="4" Label="Source3" />
+                    <Edge From="4" To="5" Label="Source1" />
+                  </Edges>
+                </Workflow>
+              </Builder>
             </Expression>
             <Expression xsi:type="Disable">
               <Builder xsi:type="IncludeWorkflow" Path="UclOpen.Devices:TriggeredSpinnaker.bonsai">
@@ -553,16 +559,20 @@
                 <FrameEventsSubjectName>FrameEvents</FrameEventsSubjectName>
               </Builder>
             </Expression>
-            <Expression xsi:type="IncludeWorkflow" Path="UclOpen.Devices:BehaviorBoard.BehaviorBoard.bonsai">
-              <CommandsSubjectName>BehaviorCommands</CommandsSubjectName>
-              <PortName>COM7</PortName>
-              <DumpRegisters>true</DumpRegisters>
-              <Heartbeat>Enabled</Heartbeat>
-              <EventsSubjectName>BehaviorEvents</EventsSubjectName>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="IncludeWorkflow" Path="UclOpen.Devices:BehaviorBoard.BehaviorBoard.bonsai">
+                <CommandsSubjectName>BehaviorCommands</CommandsSubjectName>
+                <PortName>COM7</PortName>
+                <DumpRegisters>true</DumpRegisters>
+                <Heartbeat>Enabled</Heartbeat>
+                <EventsSubjectName>BehaviorEvents</EventsSubjectName>
+              </Builder>
             </Expression>
-            <Expression xsi:type="harp:FilterRegister">
-              <harp:FilterType>Include</harp:FilterType>
-              <harp:Register xsi:type="harp:TimestampSeconds" />
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="harp:FilterRegister">
+                <harp:FilterType>Include</harp:FilterType>
+                <harp:Register xsi:type="harp:TimestampSeconds" />
+              </Builder>
             </Expression>
             <Expression xsi:type="Disable">
               <Builder xsi:type="IncludeWorkflow" Path="UclOpen.Devices:BehaviorBoard.CameraTriggerController.bonsai">
@@ -574,33 +584,41 @@
                 <Camera1TriggerEventsSubjectName>Camera1TriggerEvents</Camera1TriggerEventsSubjectName>
               </Builder>
             </Expression>
-            <Expression xsi:type="IncludeWorkflow" Path="UclOpen.Devices:LicketySplit.bonsai">
-              <CommandsSubjectName>LickCommandsR</CommandsSubjectName>
-              <PortName>COM8</PortName>
-              <DumpRegisters>true</DumpRegisters>
-              <Heartbeat>Enabled</Heartbeat>
-              <EventsSubjectName>LickEventsR</EventsSubjectName>
-              <Channel0TriggerThreshold>0</Channel0TriggerThreshold>
-              <Channel0UntriggerThreshold>0</Channel0UntriggerThreshold>
-              <LickStateSubjectName>LickStateR</LickStateSubjectName>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="IncludeWorkflow" Path="UclOpen.Devices:LicketySplit.bonsai">
+                <CommandsSubjectName>LickCommandsR</CommandsSubjectName>
+                <PortName>COM8</PortName>
+                <DumpRegisters>true</DumpRegisters>
+                <Heartbeat>Enabled</Heartbeat>
+                <EventsSubjectName>LickEventsR</EventsSubjectName>
+                <Channel0TriggerThreshold>0</Channel0TriggerThreshold>
+                <Channel0UntriggerThreshold>0</Channel0UntriggerThreshold>
+                <LickStateSubjectName>LickStateR</LickStateSubjectName>
+              </Builder>
             </Expression>
-            <Expression xsi:type="harp:FilterRegister">
-              <harp:FilterType>Include</harp:FilterType>
-              <harp:Register xsi:type="harp:TimestampSeconds" />
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="harp:FilterRegister">
+                <harp:FilterType>Include</harp:FilterType>
+                <harp:Register xsi:type="harp:TimestampSeconds" />
+              </Builder>
             </Expression>
-            <Expression xsi:type="IncludeWorkflow" Path="UclOpen.Devices:LicketySplit.bonsai">
-              <CommandsSubjectName>LickCommandsL</CommandsSubjectName>
-              <PortName>COM9</PortName>
-              <DumpRegisters>true</DumpRegisters>
-              <Heartbeat>Enabled</Heartbeat>
-              <EventsSubjectName>LickEventsL</EventsSubjectName>
-              <Channel0TriggerThreshold>0</Channel0TriggerThreshold>
-              <Channel0UntriggerThreshold>0</Channel0UntriggerThreshold>
-              <LickStateSubjectName>LickStateL</LickStateSubjectName>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="IncludeWorkflow" Path="UclOpen.Devices:LicketySplit.bonsai">
+                <CommandsSubjectName>LickCommandsL</CommandsSubjectName>
+                <PortName>COM9</PortName>
+                <DumpRegisters>true</DumpRegisters>
+                <Heartbeat>Enabled</Heartbeat>
+                <EventsSubjectName>LickEventsL</EventsSubjectName>
+                <Channel0TriggerThreshold>0</Channel0TriggerThreshold>
+                <Channel0UntriggerThreshold>0</Channel0UntriggerThreshold>
+                <LickStateSubjectName>LickStateL</LickStateSubjectName>
+              </Builder>
             </Expression>
-            <Expression xsi:type="harp:FilterRegister">
-              <harp:FilterType>Include</harp:FilterType>
-              <harp:Register xsi:type="harp:TimestampSeconds" />
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="harp:FilterRegister">
+                <harp:FilterType>Include</harp:FilterType>
+                <harp:Register xsi:type="harp:TimestampSeconds" />
+              </Builder>
             </Expression>
             <Expression xsi:type="Disable">
               <Builder xsi:type="GroupWorkflow">
@@ -711,383 +729,387 @@
           </Edges>
         </Workflow>
       </Expression>
-      <Expression xsi:type="GroupWorkflow">
-        <Name>Instruments</Name>
-        <Workflow>
-          <Nodes>
-            <Expression xsi:type="Disable">
-              <Builder xsi:type="GroupWorkflow">
-                <Name>Centroid</Name>
-                <Workflow>
-                  <Nodes>
-                    <Expression xsi:type="SubscribeSubject">
-                      <Name>BC Camera</Name>
-                    </Expression>
-                    <Expression xsi:type="Combinator">
-                      <Combinator xsi:type="cv:Threshold">
-                        <cv:ThresholdValue>128</cv:ThresholdValue>
-                        <cv:MaxValue>255</cv:MaxValue>
-                        <cv:ThresholdType>Binary</cv:ThresholdType>
-                      </Combinator>
-                    </Expression>
-                    <Expression xsi:type="Combinator">
-                      <Combinator xsi:type="cv:FindContours">
-                        <cv:Mode>ConnectedComponent</cv:Mode>
-                        <cv:Method>ChainApproxNone</cv:Method>
-                        <cv:Offset>
-                          <cv:X>0</cv:X>
-                          <cv:Y>0</cv:Y>
-                        </cv:Offset>
-                        <cv:MinArea xsi:nil="true" />
-                        <cv:MaxArea xsi:nil="true" />
-                      </Combinator>
-                    </Expression>
-                    <Expression xsi:type="Combinator">
-                      <Combinator xsi:type="cv:BinaryRegionAnalysis" />
-                    </Expression>
-                    <Expression xsi:type="rx:BehaviorSubject">
-                      <Name>BC BinaryRegions</Name>
-                    </Expression>
-                    <Expression xsi:type="Combinator">
-                      <Combinator xsi:type="cv:LargestBinaryRegion" />
-                    </Expression>
-                    <Expression xsi:type="Combinator">
-                      <Combinator xsi:type="cv:Centroid" />
-                    </Expression>
-                    <Expression xsi:type="SubscribeSubject">
-                      <Name>BC Threshold</Name>
-                    </Expression>
-                    <Expression xsi:type="Combinator">
-                      <Combinator xsi:type="rx:WithLatestFrom" />
-                    </Expression>
-                    <Expression xsi:type="rx:Condition">
-                      <Workflow>
-                        <Nodes>
-                          <Expression xsi:type="WorkflowInput">
-                            <Name>Source1</Name>
-                          </Expression>
-                          <Expression xsi:type="MemberSelector">
-                            <Selector>Item2</Selector>
-                          </Expression>
-                          <Expression xsi:type="WorkflowOutput" />
-                        </Nodes>
-                        <Edges>
-                          <Edge From="0" To="1" Label="Source1" />
-                          <Edge From="1" To="2" Label="Source1" />
-                        </Edges>
-                      </Workflow>
-                    </Expression>
-                    <Expression xsi:type="MemberSelector">
-                      <Selector>Item1</Selector>
-                    </Expression>
-                    <Expression xsi:type="rx:BehaviorSubject">
-                      <Name>BC Centroid</Name>
-                    </Expression>
-                    <Expression xsi:type="WorkflowOutput" />
-                  </Nodes>
-                  <Edges>
-                    <Edge From="0" To="1" Label="Source1" />
-                    <Edge From="1" To="2" Label="Source1" />
-                    <Edge From="2" To="3" Label="Source1" />
-                    <Edge From="3" To="4" Label="Source1" />
-                    <Edge From="4" To="5" Label="Source1" />
-                    <Edge From="5" To="6" Label="Source1" />
-                    <Edge From="6" To="8" Label="Source1" />
-                    <Edge From="7" To="8" Label="Source2" />
-                    <Edge From="8" To="9" Label="Source1" />
-                    <Edge From="9" To="10" Label="Source1" />
-                    <Edge From="10" To="11" Label="Source1" />
-                    <Edge From="11" To="12" Label="Source1" />
-                  </Edges>
-                </Workflow>
-              </Builder>
-            </Expression>
-            <Expression xsi:type="GroupWorkflow">
-              <Name>HUD</Name>
-              <Workflow>
-                <Nodes>
-                  <Expression xsi:type="ExternalizedMapping">
-                    <Property Name="Value" />
-                  </Expression>
-                  <Expression xsi:type="GroupWorkflow">
-                    <Name>CameraThreshold</Name>
-                    <Workflow>
-                      <Nodes>
-                        <Expression xsi:type="SubscribeSubject">
-                          <Name>BC_Camera</Name>
-                        </Expression>
-                        <Expression xsi:type="Combinator">
-                          <Combinator xsi:type="dsp:Sum" />
-                        </Expression>
-                        <Expression xsi:type="MemberSelector">
-                          <Selector>Val0</Selector>
-                        </Expression>
-                        <Expression xsi:type="Subtract">
-                          <Operand xsi:type="DoubleProperty">
-                            <Value>1000000</Value>
-                          </Operand>
-                        </Expression>
-                        <Expression xsi:type="Divide">
-                          <Operand xsi:type="DoubleProperty">
-                            <Value>10000000</Value>
-                          </Operand>
-                        </Expression>
-                        <Expression xsi:type="ExternalizedMapping">
-                          <Property Name="Value" />
-                        </Expression>
-                        <Expression xsi:type="GreaterThan">
-                          <Operand xsi:type="DoubleProperty">
-                            <Value>0.4</Value>
-                          </Operand>
-                        </Expression>
-                        <Expression xsi:type="rx:BehaviorSubject">
-                          <Name>BC_CamThreshold</Name>
-                        </Expression>
-                        <Expression xsi:type="WorkflowOutput" />
-                      </Nodes>
-                      <Edges>
-                        <Edge From="0" To="1" Label="Source1" />
-                        <Edge From="1" To="2" Label="Source1" />
-                        <Edge From="2" To="3" Label="Source1" />
-                        <Edge From="3" To="4" Label="Source1" />
-                        <Edge From="4" To="6" Label="Source1" />
-                        <Edge From="5" To="6" Label="Source2" />
-                        <Edge From="6" To="7" Label="Source1" />
-                        <Edge From="7" To="8" Label="Source1" />
-                      </Edges>
-                    </Workflow>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="spk:SpinnakerCapture">
-                      <spk:Index xsi:nil="true" />
-                      <spk:SerialNumber>26312595</spk:SerialNumber>
-                      <spk:ColorProcessing>Default</spk:ColorProcessing>
-                    </Combinator>
-                  </Expression>
-                  <Expression xsi:type="MemberSelector">
-                    <Selector>Image</Selector>
-                  </Expression>
-                  <Expression xsi:type="rx:BehaviorSubject">
-                    <Name>BC_Camera</Name>
-                  </Expression>
-                  <Expression xsi:type="SubscribeSubject">
-                    <Name>BC_Camera</Name>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="cv:ConvertColor">
-                      <cv:Conversion>Gray2Bgr</cv:Conversion>
-                    </Combinator>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="drw:CreateCanvas">
-                      <drw:Size>
-                        <drw:Width>1440</drw:Width>
-                        <drw:Height>1080</drw:Height>
-                      </drw:Size>
-                      <drw:Depth>U8</drw:Depth>
-                      <drw:Channels>3</drw:Channels>
-                      <drw:Color>
-                        <drw:Val0>0</drw:Val0>
-                        <drw:Val1>0</drw:Val1>
-                        <drw:Val2>0</drw:Val2>
-                        <drw:Val3>0</drw:Val3>
-                      </drw:Color>
-                    </Combinator>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="drw:Circle">
-                      <drw:Center>
-                        <drw:X>900</drw:X>
-                        <drw:Y>750</drw:Y>
-                      </drw:Center>
-                      <drw:Radius>150</drw:Radius>
-                      <drw:Color>
-                        <drw:Val0>200</drw:Val0>
-                        <drw:Val1>0</drw:Val1>
-                        <drw:Val2>150</drw:Val2>
-                        <drw:Val3>0</drw:Val3>
-                      </drw:Color>
-                      <drw:Thickness>15</drw:Thickness>
-                      <drw:LineType>Connected4</drw:LineType>
-                      <drw:Shift>0</drw:Shift>
-                    </Combinator>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="drw:DrawCanvas" />
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="drw:CreateCanvas">
-                      <drw:Size>
-                        <drw:Width>1440</drw:Width>
-                        <drw:Height>1080</drw:Height>
-                      </drw:Size>
-                      <drw:Depth>U8</drw:Depth>
-                      <drw:Channels>3</drw:Channels>
-                      <drw:Color>
-                        <drw:Val0>0</drw:Val0>
-                        <drw:Val1>0</drw:Val1>
-                        <drw:Val2>0</drw:Val2>
-                        <drw:Val3>0</drw:Val3>
-                      </drw:Color>
-                    </Combinator>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="drw:Rectangle">
-                      <drw:Origin>
-                        <drw:X>290</drw:X>
-                        <drw:Y>310</drw:Y>
-                      </drw:Origin>
-                      <drw:Size>
-                        <drw:Width>150</drw:Width>
-                        <drw:Height>150</drw:Height>
-                      </drw:Size>
-                      <drw:Color>
-                        <drw:Val0>0</drw:Val0>
-                        <drw:Val1>255</drw:Val1>
-                        <drw:Val2>0</drw:Val2>
-                        <drw:Val3>200</drw:Val3>
-                      </drw:Color>
-                      <drw:Thickness>-1</drw:Thickness>
-                      <drw:LineType>Connected8</drw:LineType>
-                      <drw:Shift>0</drw:Shift>
-                    </Combinator>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="drw:DrawCanvas" />
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="drw:CreateCanvas">
-                      <drw:Size>
-                        <drw:Width>1440</drw:Width>
-                        <drw:Height>1080</drw:Height>
-                      </drw:Size>
-                      <drw:Depth>U8</drw:Depth>
-                      <drw:Channels>3</drw:Channels>
-                      <drw:Color>
-                        <drw:Val0>0</drw:Val0>
-                        <drw:Val1>0</drw:Val1>
-                        <drw:Val2>0</drw:Val2>
-                        <drw:Val3>0</drw:Val3>
-                      </drw:Color>
-                    </Combinator>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="drw:AddText">
-                      <drw:Text>Trigger Zone</drw:Text>
-                      <drw:Alignment>Near</drw:Alignment>
-                      <drw:LineAlignment>Near</drw:LineAlignment>
-                      <drw:TextRenderingHint>AntiAliasGridFit</drw:TextRenderingHint>
-                      <drw:Color>
-                        <drw:Val0>255</drw:Val0>
-                        <drw:Val1>255</drw:Val1>
-                        <drw:Val2>255</drw:Val2>
-                        <drw:Val3>255</drw:Val3>
-                      </drw:Color>
-                      <drw:Font>Microsoft Sans Serif, 10pt</drw:Font>
-                      <drw:Origin>
-                        <drw:X>500</drw:X>
-                        <drw:Y>500</drw:Y>
-                      </drw:Origin>
-                    </Combinator>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="drw:DrawCanvas" />
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="drw:CreateCanvas">
-                      <drw:Size>
-                        <drw:Width>1440</drw:Width>
-                        <drw:Height>1080</drw:Height>
-                      </drw:Size>
-                      <drw:Depth>U8</drw:Depth>
-                      <drw:Channels>3</drw:Channels>
-                      <drw:Color>
-                        <drw:Val0>0</drw:Val0>
-                        <drw:Val1>0</drw:Val1>
-                        <drw:Val2>0</drw:Val2>
-                        <drw:Val3>0</drw:Val3>
-                      </drw:Color>
-                    </Combinator>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="drw:Rectangle">
-                      <drw:Origin>
-                        <drw:X>435</drw:X>
-                        <drw:Y>150</drw:Y>
-                      </drw:Origin>
-                      <drw:Size>
-                        <drw:Width>150</drw:Width>
-                        <drw:Height>150</drw:Height>
-                      </drw:Size>
-                      <drw:Color>
-                        <drw:Val0>0</drw:Val0>
-                        <drw:Val1>0</drw:Val1>
-                        <drw:Val2>255</drw:Val2>
-                        <drw:Val3>200</drw:Val3>
-                      </drw:Color>
-                      <drw:Thickness>-1</drw:Thickness>
-                      <drw:LineType>Connected8</drw:LineType>
-                      <drw:Shift>0</drw:Shift>
-                    </Combinator>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="drw:DrawCanvas" />
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="p1:AVA_TrialPhaseSource" />
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="p1:AVA_HUDtext">
-                      <p1:Width>1440</p1:Width>
-                      <p1:Height>1080</p1:Height>
-                      <p1:OriginX>100</p1:OriginX>
-                      <p1:OriginY>900</p1:OriginY>
-                      <p1:FontScale>1</p1:FontScale>
-                      <p1:FontThickness>2</p1:FontThickness>
-                      <p1:ColorR>255</p1:ColorR>
-                      <p1:ColorG>255</p1:ColorG>
-                      <p1:ColorB>255</p1:ColorB>
-                      <p1:Prefix>Phase: </p1:Prefix>
-                      <p1:FontFace>HersheySimplex</p1:FontFace>
-                    </Combinator>
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="rx:CombineLatest" />
-                  </Expression>
-                  <Expression xsi:type="Combinator">
-                    <Combinator xsi:type="p1:AVA_HUD">
-                      <p1:Mode>MaskedBlend</p1:Mode>
-                      <p1:Weight>0.8</p1:Weight>
-                    </Combinator>
-                  </Expression>
-                </Nodes>
-                <Edges>
-                  <Edge From="0" To="1" Label="Source1" />
-                  <Edge From="2" To="3" Label="Source1" />
-                  <Edge From="3" To="4" Label="Source1" />
-                  <Edge From="5" To="6" Label="Source1" />
-                  <Edge From="6" To="21" Label="Source1" />
-                  <Edge From="7" To="8" Label="Source1" />
-                  <Edge From="8" To="9" Label="Source1" />
-                  <Edge From="9" To="21" Label="Source2" />
-                  <Edge From="10" To="11" Label="Source1" />
-                  <Edge From="11" To="12" Label="Source1" />
-                  <Edge From="12" To="21" Label="Source3" />
-                  <Edge From="13" To="14" Label="Source1" />
-                  <Edge From="14" To="15" Label="Source1" />
-                  <Edge From="15" To="21" Label="Source4" />
-                  <Edge From="16" To="17" Label="Source1" />
-                  <Edge From="17" To="18" Label="Source1" />
-                  <Edge From="18" To="21" Label="Source5" />
-                  <Edge From="19" To="20" Label="Source1" />
-                  <Edge From="20" To="21" Label="Source6" />
-                  <Edge From="21" To="22" Label="Source1" />
-                </Edges>
-              </Workflow>
-            </Expression>
-          </Nodes>
-          <Edges />
-        </Workflow>
+      <Expression xsi:type="Disable">
+        <Builder xsi:type="GroupWorkflow">
+          <Name>Instruments</Name>
+          <Workflow>
+            <Nodes>
+              <Expression xsi:type="Disable">
+                <Builder xsi:type="GroupWorkflow">
+                  <Name>Centroid</Name>
+                  <Workflow>
+                    <Nodes>
+                      <Expression xsi:type="SubscribeSubject">
+                        <Name>BC Camera</Name>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="cv:Threshold">
+                          <cv:ThresholdValue>128</cv:ThresholdValue>
+                          <cv:MaxValue>255</cv:MaxValue>
+                          <cv:ThresholdType>Binary</cv:ThresholdType>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="cv:FindContours">
+                          <cv:Mode>ConnectedComponent</cv:Mode>
+                          <cv:Method>ChainApproxNone</cv:Method>
+                          <cv:Offset>
+                            <cv:X>0</cv:X>
+                            <cv:Y>0</cv:Y>
+                          </cv:Offset>
+                          <cv:MinArea xsi:nil="true" />
+                          <cv:MaxArea xsi:nil="true" />
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="cv:BinaryRegionAnalysis" />
+                      </Expression>
+                      <Expression xsi:type="rx:BehaviorSubject">
+                        <Name>BC BinaryRegions</Name>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="cv:LargestBinaryRegion" />
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="cv:Centroid" />
+                      </Expression>
+                      <Expression xsi:type="SubscribeSubject">
+                        <Name>BC Threshold</Name>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="rx:WithLatestFrom" />
+                      </Expression>
+                      <Expression xsi:type="rx:Condition">
+                        <Workflow>
+                          <Nodes>
+                            <Expression xsi:type="WorkflowInput">
+                              <Name>Source1</Name>
+                            </Expression>
+                            <Expression xsi:type="MemberSelector">
+                              <Selector>Item2</Selector>
+                            </Expression>
+                            <Expression xsi:type="WorkflowOutput" />
+                          </Nodes>
+                          <Edges>
+                            <Edge From="0" To="1" Label="Source1" />
+                            <Edge From="1" To="2" Label="Source1" />
+                          </Edges>
+                        </Workflow>
+                      </Expression>
+                      <Expression xsi:type="MemberSelector">
+                        <Selector>Item1</Selector>
+                      </Expression>
+                      <Expression xsi:type="rx:BehaviorSubject">
+                        <Name>BC Centroid</Name>
+                      </Expression>
+                      <Expression xsi:type="WorkflowOutput" />
+                    </Nodes>
+                    <Edges>
+                      <Edge From="0" To="1" Label="Source1" />
+                      <Edge From="1" To="2" Label="Source1" />
+                      <Edge From="2" To="3" Label="Source1" />
+                      <Edge From="3" To="4" Label="Source1" />
+                      <Edge From="4" To="5" Label="Source1" />
+                      <Edge From="5" To="6" Label="Source1" />
+                      <Edge From="6" To="8" Label="Source1" />
+                      <Edge From="7" To="8" Label="Source2" />
+                      <Edge From="8" To="9" Label="Source1" />
+                      <Edge From="9" To="10" Label="Source1" />
+                      <Edge From="10" To="11" Label="Source1" />
+                      <Edge From="11" To="12" Label="Source1" />
+                    </Edges>
+                  </Workflow>
+                </Builder>
+              </Expression>
+              <Expression xsi:type="Disable">
+                <Builder xsi:type="GroupWorkflow">
+                  <Name>HUD</Name>
+                  <Workflow>
+                    <Nodes>
+                      <Expression xsi:type="ExternalizedMapping">
+                        <Property Name="Value" />
+                      </Expression>
+                      <Expression xsi:type="GroupWorkflow">
+                        <Name>CameraThreshold</Name>
+                        <Workflow>
+                          <Nodes>
+                            <Expression xsi:type="SubscribeSubject">
+                              <Name>BC_Camera</Name>
+                            </Expression>
+                            <Expression xsi:type="Combinator">
+                              <Combinator xsi:type="dsp:Sum" />
+                            </Expression>
+                            <Expression xsi:type="MemberSelector">
+                              <Selector>Val0</Selector>
+                            </Expression>
+                            <Expression xsi:type="Subtract">
+                              <Operand xsi:type="DoubleProperty">
+                                <Value>1000000</Value>
+                              </Operand>
+                            </Expression>
+                            <Expression xsi:type="Divide">
+                              <Operand xsi:type="DoubleProperty">
+                                <Value>10000000</Value>
+                              </Operand>
+                            </Expression>
+                            <Expression xsi:type="ExternalizedMapping">
+                              <Property Name="Value" />
+                            </Expression>
+                            <Expression xsi:type="GreaterThan">
+                              <Operand xsi:type="DoubleProperty">
+                                <Value>0.4</Value>
+                              </Operand>
+                            </Expression>
+                            <Expression xsi:type="rx:BehaviorSubject">
+                              <Name>BC_CamThreshold</Name>
+                            </Expression>
+                            <Expression xsi:type="WorkflowOutput" />
+                          </Nodes>
+                          <Edges>
+                            <Edge From="0" To="1" Label="Source1" />
+                            <Edge From="1" To="2" Label="Source1" />
+                            <Edge From="2" To="3" Label="Source1" />
+                            <Edge From="3" To="4" Label="Source1" />
+                            <Edge From="4" To="6" Label="Source1" />
+                            <Edge From="5" To="6" Label="Source2" />
+                            <Edge From="6" To="7" Label="Source1" />
+                            <Edge From="7" To="8" Label="Source1" />
+                          </Edges>
+                        </Workflow>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="spk:SpinnakerCapture">
+                          <spk:Index xsi:nil="true" />
+                          <spk:SerialNumber>21068397</spk:SerialNumber>
+                          <spk:ColorProcessing>Default</spk:ColorProcessing>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="MemberSelector">
+                        <Selector>Image</Selector>
+                      </Expression>
+                      <Expression xsi:type="rx:BehaviorSubject">
+                        <Name>BC_Camera</Name>
+                      </Expression>
+                      <Expression xsi:type="SubscribeSubject">
+                        <Name>BC_Camera</Name>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="cv:ConvertColor">
+                          <cv:Conversion>Gray2Bgr</cv:Conversion>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="drw:CreateCanvas">
+                          <drw:Size>
+                            <drw:Width>1440</drw:Width>
+                            <drw:Height>1080</drw:Height>
+                          </drw:Size>
+                          <drw:Depth>U8</drw:Depth>
+                          <drw:Channels>3</drw:Channels>
+                          <drw:Color>
+                            <drw:Val0>0</drw:Val0>
+                            <drw:Val1>0</drw:Val1>
+                            <drw:Val2>0</drw:Val2>
+                            <drw:Val3>0</drw:Val3>
+                          </drw:Color>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="drw:Circle">
+                          <drw:Center>
+                            <drw:X>900</drw:X>
+                            <drw:Y>750</drw:Y>
+                          </drw:Center>
+                          <drw:Radius>150</drw:Radius>
+                          <drw:Color>
+                            <drw:Val0>200</drw:Val0>
+                            <drw:Val1>0</drw:Val1>
+                            <drw:Val2>150</drw:Val2>
+                            <drw:Val3>0</drw:Val3>
+                          </drw:Color>
+                          <drw:Thickness>15</drw:Thickness>
+                          <drw:LineType>Connected4</drw:LineType>
+                          <drw:Shift>0</drw:Shift>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="drw:DrawCanvas" />
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="drw:CreateCanvas">
+                          <drw:Size>
+                            <drw:Width>1440</drw:Width>
+                            <drw:Height>1080</drw:Height>
+                          </drw:Size>
+                          <drw:Depth>U8</drw:Depth>
+                          <drw:Channels>3</drw:Channels>
+                          <drw:Color>
+                            <drw:Val0>0</drw:Val0>
+                            <drw:Val1>0</drw:Val1>
+                            <drw:Val2>0</drw:Val2>
+                            <drw:Val3>0</drw:Val3>
+                          </drw:Color>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="drw:Rectangle">
+                          <drw:Origin>
+                            <drw:X>290</drw:X>
+                            <drw:Y>310</drw:Y>
+                          </drw:Origin>
+                          <drw:Size>
+                            <drw:Width>150</drw:Width>
+                            <drw:Height>150</drw:Height>
+                          </drw:Size>
+                          <drw:Color>
+                            <drw:Val0>0</drw:Val0>
+                            <drw:Val1>255</drw:Val1>
+                            <drw:Val2>0</drw:Val2>
+                            <drw:Val3>200</drw:Val3>
+                          </drw:Color>
+                          <drw:Thickness>-1</drw:Thickness>
+                          <drw:LineType>Connected8</drw:LineType>
+                          <drw:Shift>0</drw:Shift>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="drw:DrawCanvas" />
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="drw:CreateCanvas">
+                          <drw:Size>
+                            <drw:Width>1440</drw:Width>
+                            <drw:Height>1080</drw:Height>
+                          </drw:Size>
+                          <drw:Depth>U8</drw:Depth>
+                          <drw:Channels>3</drw:Channels>
+                          <drw:Color>
+                            <drw:Val0>0</drw:Val0>
+                            <drw:Val1>0</drw:Val1>
+                            <drw:Val2>0</drw:Val2>
+                            <drw:Val3>0</drw:Val3>
+                          </drw:Color>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="drw:AddText">
+                          <drw:Text>Trigger Zone</drw:Text>
+                          <drw:Alignment>Near</drw:Alignment>
+                          <drw:LineAlignment>Near</drw:LineAlignment>
+                          <drw:TextRenderingHint>AntiAliasGridFit</drw:TextRenderingHint>
+                          <drw:Color>
+                            <drw:Val0>255</drw:Val0>
+                            <drw:Val1>255</drw:Val1>
+                            <drw:Val2>255</drw:Val2>
+                            <drw:Val3>255</drw:Val3>
+                          </drw:Color>
+                          <drw:Font>Microsoft Sans Serif, 10pt</drw:Font>
+                          <drw:Origin>
+                            <drw:X>500</drw:X>
+                            <drw:Y>500</drw:Y>
+                          </drw:Origin>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="drw:DrawCanvas" />
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="drw:CreateCanvas">
+                          <drw:Size>
+                            <drw:Width>1440</drw:Width>
+                            <drw:Height>1080</drw:Height>
+                          </drw:Size>
+                          <drw:Depth>U8</drw:Depth>
+                          <drw:Channels>3</drw:Channels>
+                          <drw:Color>
+                            <drw:Val0>0</drw:Val0>
+                            <drw:Val1>0</drw:Val1>
+                            <drw:Val2>0</drw:Val2>
+                            <drw:Val3>0</drw:Val3>
+                          </drw:Color>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="drw:Rectangle">
+                          <drw:Origin>
+                            <drw:X>435</drw:X>
+                            <drw:Y>150</drw:Y>
+                          </drw:Origin>
+                          <drw:Size>
+                            <drw:Width>150</drw:Width>
+                            <drw:Height>150</drw:Height>
+                          </drw:Size>
+                          <drw:Color>
+                            <drw:Val0>0</drw:Val0>
+                            <drw:Val1>0</drw:Val1>
+                            <drw:Val2>255</drw:Val2>
+                            <drw:Val3>200</drw:Val3>
+                          </drw:Color>
+                          <drw:Thickness>-1</drw:Thickness>
+                          <drw:LineType>Connected8</drw:LineType>
+                          <drw:Shift>0</drw:Shift>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="drw:DrawCanvas" />
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="p1:AVA_TrialPhaseSource" />
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="p1:AVA_HUDtext">
+                          <p1:Width>1440</p1:Width>
+                          <p1:Height>1080</p1:Height>
+                          <p1:OriginX>100</p1:OriginX>
+                          <p1:OriginY>900</p1:OriginY>
+                          <p1:FontScale>1</p1:FontScale>
+                          <p1:FontThickness>2</p1:FontThickness>
+                          <p1:ColorR>255</p1:ColorR>
+                          <p1:ColorG>255</p1:ColorG>
+                          <p1:ColorB>255</p1:ColorB>
+                          <p1:Prefix>Phase: </p1:Prefix>
+                          <p1:FontFace>HersheySimplex</p1:FontFace>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="rx:CombineLatest" />
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="p1:AVA_HUD">
+                          <p1:Mode>MaskedBlend</p1:Mode>
+                          <p1:Weight>0.8</p1:Weight>
+                        </Combinator>
+                      </Expression>
+                    </Nodes>
+                    <Edges>
+                      <Edge From="0" To="1" Label="Source1" />
+                      <Edge From="2" To="3" Label="Source1" />
+                      <Edge From="3" To="4" Label="Source1" />
+                      <Edge From="5" To="6" Label="Source1" />
+                      <Edge From="6" To="21" Label="Source1" />
+                      <Edge From="7" To="8" Label="Source1" />
+                      <Edge From="8" To="9" Label="Source1" />
+                      <Edge From="9" To="21" Label="Source2" />
+                      <Edge From="10" To="11" Label="Source1" />
+                      <Edge From="11" To="12" Label="Source1" />
+                      <Edge From="12" To="21" Label="Source3" />
+                      <Edge From="13" To="14" Label="Source1" />
+                      <Edge From="14" To="15" Label="Source1" />
+                      <Edge From="15" To="21" Label="Source4" />
+                      <Edge From="16" To="17" Label="Source1" />
+                      <Edge From="17" To="18" Label="Source1" />
+                      <Edge From="18" To="21" Label="Source5" />
+                      <Edge From="19" To="20" Label="Source1" />
+                      <Edge From="20" To="21" Label="Source6" />
+                      <Edge From="21" To="22" Label="Source1" />
+                    </Edges>
+                  </Workflow>
+                </Builder>
+              </Expression>
+            </Nodes>
+            <Edges />
+          </Workflow>
+        </Builder>
       </Expression>
       <Expression xsi:type="Disable">
         <Builder xsi:type="GroupWorkflow">
@@ -1452,190 +1474,369 @@ Item4 as ExposureTime)</scr:Expression>
           </Workflow>
         </Builder>
       </Expression>
-      <Expression xsi:type="GroupWorkflow">
-        <Name>Sandbox</Name>
-        <Workflow>
-          <Nodes>
-            <Expression xsi:type="Disable">
-              <Builder xsi:type="Combinator">
+      <Expression xsi:type="Disable">
+        <Builder xsi:type="GroupWorkflow">
+          <Name>Sandbox</Name>
+          <Workflow>
+            <Nodes>
+              <Expression xsi:type="Disable">
+                <Builder xsi:type="Combinator">
+                  <Combinator xsi:type="wie:KeyDown">
+                    <wie:Filter>LButton RButton Cancel ShiftKey ControlKey Menu Pause A B C P Q R S Control</wie:Filter>
+                    <wie:SuppressRepetitions>true</wie:SuppressRepetitions>
+                  </Combinator>
+                </Builder>
+              </Expression>
+              <Expression xsi:type="Disable">
+                <Builder xsi:type="MulticastSubject">
+                  <Name>StartCameras</Name>
+                </Builder>
+              </Expression>
+              <Expression xsi:type="Combinator">
                 <Combinator xsi:type="wie:KeyDown">
-                  <wie:Filter>LButton RButton Cancel ShiftKey ControlKey Menu Pause A B C P Q R S Control</wie:Filter>
+                  <wie:Filter>LButton RButton Cancel MButton XButton1 XButton2 ShiftKey ControlKey Menu Pause Capital CapsLock KanaMode HanguelMode HangulMode JunjaMode A B C D E F G P Q R S T U V W Control</wie:Filter>
                   <wie:SuppressRepetitions>true</wie:SuppressRepetitions>
                 </Combinator>
-              </Builder>
-            </Expression>
-            <Expression xsi:type="Disable">
-              <Builder xsi:type="MulticastSubject">
-                <Name>StartCameras</Name>
-              </Builder>
-            </Expression>
-            <Expression xsi:type="Combinator">
-              <Combinator xsi:type="wie:KeyDown">
-                <wie:Filter>LButton RButton Cancel MButton XButton1 XButton2 ShiftKey ControlKey Menu Pause Capital CapsLock KanaMode HanguelMode HangulMode JunjaMode A B C D E F G P Q R S T U V W Control</wie:Filter>
-                <wie:SuppressRepetitions>true</wie:SuppressRepetitions>
-              </Combinator>
-            </Expression>
-            <Expression xsi:type="beh:CreateMessage">
-              <harp:MessageType>Write</harp:MessageType>
-              <harp:Payload xsi:type="beh:CreateOutputSetPayload">
-                <beh:OutputSet>DO1</beh:OutputSet>
-              </harp:Payload>
-            </Expression>
-            <Expression xsi:type="MulticastSubject">
-              <Name>BehaviorCommands</Name>
-            </Expression>
-            <Expression xsi:type="Disable">
-              <Builder xsi:type="Combinator">
+              </Expression>
+              <Expression xsi:type="beh:CreateMessage">
+                <harp:MessageType>Write</harp:MessageType>
+                <harp:Payload xsi:type="beh:CreateOutputSetPayload">
+                  <beh:OutputSet>DO1</beh:OutputSet>
+                </harp:Payload>
+              </Expression>
+              <Expression xsi:type="Disable">
+                <Builder xsi:type="MulticastSubject">
+                  <Name>BehaviorCommands</Name>
+                </Builder>
+              </Expression>
+              <Expression xsi:type="Disable">
+                <Builder xsi:type="Combinator">
+                  <Combinator xsi:type="wie:KeyDown">
+                    <wie:Filter>MButton D Control</wie:Filter>
+                    <wie:SuppressRepetitions>true</wie:SuppressRepetitions>
+                  </Combinator>
+                </Builder>
+              </Expression>
+              <Expression xsi:type="Disable">
+                <Builder xsi:type="MulticastSubject">
+                  <Name>StopCameras</Name>
+                </Builder>
+              </Expression>
+              <Expression xsi:type="Combinator">
                 <Combinator xsi:type="wie:KeyDown">
-                  <wie:Filter>MButton D Control</wie:Filter>
+                  <wie:Filter>LButton MButton XButton1 A D E Control</wie:Filter>
                   <wie:SuppressRepetitions>true</wie:SuppressRepetitions>
                 </Combinator>
-              </Builder>
-            </Expression>
-            <Expression xsi:type="Disable">
-              <Builder xsi:type="MulticastSubject">
-                <Name>StopCameras</Name>
-              </Builder>
-            </Expression>
-            <Expression xsi:type="Combinator">
-              <Combinator xsi:type="wie:KeyDown">
-                <wie:Filter>LButton MButton XButton1 A D E Control</wie:Filter>
-                <wie:SuppressRepetitions>true</wie:SuppressRepetitions>
-              </Combinator>
-            </Expression>
-            <Expression xsi:type="beh:CreateMessage">
-              <harp:MessageType>Write</harp:MessageType>
-              <harp:Payload xsi:type="beh:CreateOutputSetPayload">
-                <beh:OutputSet>DO2</beh:OutputSet>
-              </harp:Payload>
-            </Expression>
-            <Expression xsi:type="MulticastSubject">
-              <Name>BehaviorCommands</Name>
-            </Expression>
-          </Nodes>
-          <Edges>
-            <Edge From="0" To="1" Label="Source1" />
-            <Edge From="2" To="3" Label="Source1" />
-            <Edge From="3" To="4" Label="Source1" />
-            <Edge From="5" To="6" Label="Source1" />
-            <Edge From="7" To="8" Label="Source1" />
-            <Edge From="8" To="9" Label="Source1" />
-          </Edges>
-        </Workflow>
+              </Expression>
+              <Expression xsi:type="beh:CreateMessage">
+                <harp:MessageType>Write</harp:MessageType>
+                <harp:Payload xsi:type="beh:CreateOutputSetPayload">
+                  <beh:OutputSet>DO2</beh:OutputSet>
+                </harp:Payload>
+              </Expression>
+              <Expression xsi:type="Disable">
+                <Builder xsi:type="MulticastSubject">
+                  <Name>BehaviorCommands</Name>
+                </Builder>
+              </Expression>
+            </Nodes>
+            <Edges>
+              <Edge From="0" To="1" Label="Source1" />
+              <Edge From="2" To="3" Label="Source1" />
+              <Edge From="3" To="4" Label="Source1" />
+              <Edge From="5" To="6" Label="Source1" />
+              <Edge From="7" To="8" Label="Source1" />
+              <Edge From="8" To="9" Label="Source1" />
+            </Edges>
+          </Workflow>
+        </Builder>
+      </Expression>
+      <Expression xsi:type="Disable">
+        <Builder xsi:type="GroupWorkflow">
+          <Name>TriggerZone</Name>
+          <Workflow>
+            <Nodes>
+              <Expression xsi:type="Disable">
+                <Builder xsi:type="GroupWorkflow">
+                  <Name>Centroid</Name>
+                  <Workflow>
+                    <Nodes>
+                      <Expression xsi:type="SubscribeSubject">
+                        <Name>BC_Camera</Name>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="cv:Threshold">
+                          <cv:ThresholdValue>128</cv:ThresholdValue>
+                          <cv:MaxValue>255</cv:MaxValue>
+                          <cv:ThresholdType>Binary</cv:ThresholdType>
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="cv:FindContours">
+                          <cv:Mode>ConnectedComponent</cv:Mode>
+                          <cv:Method>ChainApproxNone</cv:Method>
+                          <cv:Offset>
+                            <cv:X>0</cv:X>
+                            <cv:Y>0</cv:Y>
+                          </cv:Offset>
+                          <cv:MinArea xsi:nil="true" />
+                          <cv:MaxArea xsi:nil="true" />
+                        </Combinator>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="cv:BinaryRegionAnalysis" />
+                      </Expression>
+                      <Expression xsi:type="rx:BehaviorSubject">
+                        <Name>BC_BinaryRegions</Name>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="cv:LargestBinaryRegion" />
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="cv:Centroid" />
+                      </Expression>
+                      <Expression xsi:type="SubscribeSubject">
+                        <Name>BC_CamThreshold</Name>
+                      </Expression>
+                      <Expression xsi:type="Combinator">
+                        <Combinator xsi:type="rx:WithLatestFrom" />
+                      </Expression>
+                      <Expression xsi:type="rx:Condition">
+                        <Workflow>
+                          <Nodes>
+                            <Expression xsi:type="WorkflowInput">
+                              <Name>Source1</Name>
+                            </Expression>
+                            <Expression xsi:type="MemberSelector">
+                              <Selector>Item2</Selector>
+                            </Expression>
+                            <Expression xsi:type="WorkflowOutput" />
+                          </Nodes>
+                          <Edges>
+                            <Edge From="0" To="1" Label="Source1" />
+                            <Edge From="1" To="2" Label="Source1" />
+                          </Edges>
+                        </Workflow>
+                      </Expression>
+                      <Expression xsi:type="MemberSelector">
+                        <Selector>Item1</Selector>
+                      </Expression>
+                      <Expression xsi:type="rx:BehaviorSubject">
+                        <Name>BC_Centroid</Name>
+                      </Expression>
+                      <Expression xsi:type="WorkflowOutput" />
+                    </Nodes>
+                    <Edges>
+                      <Edge From="0" To="1" Label="Source1" />
+                      <Edge From="1" To="2" Label="Source1" />
+                      <Edge From="2" To="3" Label="Source1" />
+                      <Edge From="3" To="4" Label="Source1" />
+                      <Edge From="4" To="5" Label="Source1" />
+                      <Edge From="5" To="6" Label="Source1" />
+                      <Edge From="6" To="8" Label="Source1" />
+                      <Edge From="7" To="8" Label="Source2" />
+                      <Edge From="8" To="9" Label="Source1" />
+                      <Edge From="9" To="10" Label="Source1" />
+                      <Edge From="10" To="11" Label="Source1" />
+                      <Edge From="11" To="12" Label="Source1" />
+                    </Edges>
+                  </Workflow>
+                </Builder>
+              </Expression>
+              <Expression xsi:type="Combinator">
+                <Combinator xsi:type="StringProperty">
+                  <Value>500,500</Value>
+                </Combinator>
+              </Expression>
+              <Expression xsi:type="Disable">
+                <Builder xsi:type="Combinator">
+                  <Combinator xsi:type="p1:AVA_TriggerZone">
+                    <p1:Shape>Circle</p1:Shape>
+                    <p1:CenterX>0</p1:CenterX>
+                    <p1:CenterY>0</p1:CenterY>
+                    <p1:Radius>50</p1:Radius>
+                    <p1:Width>100</p1:Width>
+                    <p1:Height>100</p1:Height>
+                    <p1:RequireTrialPhase>false</p1:RequireTrialPhase>
+                  </Combinator>
+                </Builder>
+              </Expression>
+            </Nodes>
+            <Edges>
+              <Edge From="0" To="1" Label="Source1" />
+              <Edge From="1" To="2" Label="Source1" />
+            </Edges>
+          </Workflow>
+        </Builder>
+      </Expression>
+      <Expression xsi:type="Disable">
+        <Builder xsi:type="GroupWorkflow">
+          <Workflow>
+            <Nodes>
+              <Expression xsi:type="Combinator">
+                <Combinator xsi:type="spk:SpinnakerCapture">
+                  <spk:Index xsi:nil="true" />
+                  <spk:ColorProcessing>Default</spk:ColorProcessing>
+                </Combinator>
+              </Expression>
+              <Expression xsi:type="MemberSelector">
+                <Selector>Image</Selector>
+              </Expression>
+              <Expression xsi:type="Combinator">
+                <Combinator xsi:type="cv:Grayscale" />
+              </Expression>
+              <Expression xsi:type="Combinator">
+                <Combinator xsi:type="dsp:Threshold">
+                  <dsp:ThresholdValue>250</dsp:ThresholdValue>
+                  <dsp:MaxValue>255</dsp:MaxValue>
+                  <dsp:ThresholdType>Binary</dsp:ThresholdType>
+                </Combinator>
+              </Expression>
+              <Expression xsi:type="Combinator">
+                <Combinator xsi:type="cv:FindContours">
+                  <cv:Mode>External</cv:Mode>
+                  <cv:Method>ChainApproxNone</cv:Method>
+                  <cv:Offset>
+                    <cv:X>0</cv:X>
+                    <cv:Y>0</cv:Y>
+                  </cv:Offset>
+                  <cv:MinArea xsi:nil="true" />
+                  <cv:MaxArea xsi:nil="true" />
+                </Combinator>
+              </Expression>
+              <Expression xsi:type="Combinator">
+                <Combinator xsi:type="cv:BinaryRegionAnalysis" />
+              </Expression>
+              <Expression xsi:type="Combinator">
+                <Combinator xsi:type="cv:LargestBinaryRegion" />
+              </Expression>
+              <Expression xsi:type="Combinator">
+                <Combinator xsi:type="cv:Centroid" />
+              </Expression>
+              <Expression xsi:type="Combinator">
+                <Combinator xsi:type="wie:KeyDown">
+                  <wie:Filter>W</wie:Filter>
+                  <wie:SuppressRepetitions>true</wie:SuppressRepetitions>
+                </Combinator>
+              </Expression>
+              <Expression xsi:type="Combinator">
+                <Combinator xsi:type="rx:Sample" />
+              </Expression>
+              <Expression xsi:type="Combinator">
+                <Combinator xsi:type="p1:AVA_PixelScale">
+                  <p1:PhysicalDistanceMm>70</p1:PhysicalDistanceMm>
+                </Combinator>
+              </Expression>
+            </Nodes>
+            <Edges>
+              <Edge From="0" To="1" Label="Source1" />
+              <Edge From="1" To="2" Label="Source1" />
+              <Edge From="2" To="3" Label="Source1" />
+              <Edge From="3" To="4" Label="Source1" />
+              <Edge From="4" To="5" Label="Source1" />
+              <Edge From="5" To="6" Label="Source1" />
+              <Edge From="6" To="7" Label="Source1" />
+              <Edge From="7" To="9" Label="Source1" />
+              <Edge From="8" To="9" Label="Source2" />
+              <Edge From="9" To="10" Label="Source1" />
+            </Edges>
+          </Workflow>
+        </Builder>
       </Expression>
       <Expression xsi:type="GroupWorkflow">
-        <Name>TriggerZone</Name>
+        <Name>LEDMapping</Name>
+        <Description>Press L: lights each LED in turn, records its camera centroid, and fits a pixel-to-mm map from the LED spacing. Set the grid and spacing on AVA_LEDMapper.</Description>
         <Workflow>
           <Nodes>
-            <Expression xsi:type="Disable">
-              <Builder xsi:type="GroupWorkflow">
-                <Name>Centroid</Name>
-                <Workflow>
-                  <Nodes>
-                    <Expression xsi:type="SubscribeSubject">
-                      <Name>BC_Camera</Name>
-                    </Expression>
-                    <Expression xsi:type="Combinator">
-                      <Combinator xsi:type="cv:Threshold">
-                        <cv:ThresholdValue>128</cv:ThresholdValue>
-                        <cv:MaxValue>255</cv:MaxValue>
-                        <cv:ThresholdType>Binary</cv:ThresholdType>
-                      </Combinator>
-                    </Expression>
-                    <Expression xsi:type="Combinator">
-                      <Combinator xsi:type="cv:FindContours">
-                        <cv:Mode>ConnectedComponent</cv:Mode>
-                        <cv:Method>ChainApproxNone</cv:Method>
-                        <cv:Offset>
-                          <cv:X>0</cv:X>
-                          <cv:Y>0</cv:Y>
-                        </cv:Offset>
-                        <cv:MinArea xsi:nil="true" />
-                        <cv:MaxArea xsi:nil="true" />
-                      </Combinator>
-                    </Expression>
-                    <Expression xsi:type="Combinator">
-                      <Combinator xsi:type="cv:BinaryRegionAnalysis" />
-                    </Expression>
-                    <Expression xsi:type="rx:BehaviorSubject">
-                      <Name>BC_BinaryRegions</Name>
-                    </Expression>
-                    <Expression xsi:type="Combinator">
-                      <Combinator xsi:type="cv:LargestBinaryRegion" />
-                    </Expression>
-                    <Expression xsi:type="Combinator">
-                      <Combinator xsi:type="cv:Centroid" />
-                    </Expression>
-                    <Expression xsi:type="SubscribeSubject">
-                      <Name>BC_CamThreshold</Name>
-                    </Expression>
-                    <Expression xsi:type="Combinator">
-                      <Combinator xsi:type="rx:WithLatestFrom" />
-                    </Expression>
-                    <Expression xsi:type="rx:Condition">
-                      <Workflow>
-                        <Nodes>
-                          <Expression xsi:type="WorkflowInput">
-                            <Name>Source1</Name>
-                          </Expression>
-                          <Expression xsi:type="MemberSelector">
-                            <Selector>Item2</Selector>
-                          </Expression>
-                          <Expression xsi:type="WorkflowOutput" />
-                        </Nodes>
-                        <Edges>
-                          <Edge From="0" To="1" Label="Source1" />
-                          <Edge From="1" To="2" Label="Source1" />
-                        </Edges>
-                      </Workflow>
-                    </Expression>
-                    <Expression xsi:type="MemberSelector">
-                      <Selector>Item1</Selector>
-                    </Expression>
-                    <Expression xsi:type="rx:BehaviorSubject">
-                      <Name>BC_Centroid</Name>
-                    </Expression>
-                    <Expression xsi:type="WorkflowOutput" />
-                  </Nodes>
-                  <Edges>
-                    <Edge From="0" To="1" Label="Source1" />
-                    <Edge From="1" To="2" Label="Source1" />
-                    <Edge From="2" To="3" Label="Source1" />
-                    <Edge From="3" To="4" Label="Source1" />
-                    <Edge From="4" To="5" Label="Source1" />
-                    <Edge From="5" To="6" Label="Source1" />
-                    <Edge From="6" To="8" Label="Source1" />
-                    <Edge From="7" To="8" Label="Source2" />
-                    <Edge From="8" To="9" Label="Source1" />
-                    <Edge From="9" To="10" Label="Source1" />
-                    <Edge From="10" To="11" Label="Source1" />
-                    <Edge From="11" To="12" Label="Source1" />
-                  </Edges>
-                </Workflow>
-              </Builder>
-            </Expression>
             <Expression xsi:type="Combinator">
-              <Combinator xsi:type="StringProperty">
-                <Value>500,500</Value>
+              <Combinator xsi:type="wie:KeyDown">
+                <wie:Filter>L</wie:Filter>
+                <wie:SuppressRepetitions>true</wie:SuppressRepetitions>
               </Combinator>
             </Expression>
-            <Expression xsi:type="Disable">
-              <Builder xsi:type="Combinator">
-                <Combinator xsi:type="p1:AVA_TriggerZone">
-                  <p1:Shape>Circle</p1:Shape>
-                  <p1:CenterX>0</p1:CenterX>
-                  <p1:CenterY>0</p1:CenterY>
-                  <p1:Radius>50</p1:Radius>
-                  <p1:Width>100</p1:Width>
-                  <p1:Height>100</p1:Height>
-                  <p1:RequireTrialPhase>false</p1:RequireTrialPhase>
-                </Combinator>
-              </Builder>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p1:AVA_LEDSweep">
+                <p1:LedCount>16</p1:LedCount>
+                <p1:DelayMs>1000</p1:DelayMs>
+                <p1:ColourR>255</p1:ColourR>
+                <p1:ColourG>255</p1:ColourG>
+                <p1:ColourB>255</p1:ColourB>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Command</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="port:SerialWriteLine">
+                <port:PortName>ArduinoPort</port:PortName>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="spk:SpinnakerCapture">
+                <spk:Index xsi:nil="true" />
+                <spk:ColorProcessing>Default</spk:ColorProcessing>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Image</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="cv:Grayscale" />
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="dsp:Threshold">
+                <dsp:ThresholdValue>250</dsp:ThresholdValue>
+                <dsp:MaxValue>255</dsp:MaxValue>
+                <dsp:ThresholdType>Binary</dsp:ThresholdType>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="cv:FindContours">
+                <cv:Mode>External</cv:Mode>
+                <cv:Method>ChainApproxNone</cv:Method>
+                <cv:Offset>
+                  <cv:X>0</cv:X>
+                  <cv:Y>0</cv:Y>
+                </cv:Offset>
+                <cv:MinArea xsi:nil="true" />
+                <cv:MaxArea xsi:nil="true" />
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="cv:BinaryRegionAnalysis" />
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="cv:LargestBinaryRegion" />
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="cv:Centroid" />
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p1:AVA_LEDMapper">
+                <p1:Columns>4</p1:Columns>
+                <p1:Rows>4</p1:Rows>
+                <p1:SpacingXMm>20</p1:SpacingXMm>
+                <p1:SpacingYMm>20</p1:SpacingYMm>
+                <p1:Serpentine>false</p1:Serpentine>
+                <p1:SettleMs>300</p1:SettleMs>
+                <p1:MinSamples>3</p1:MinSamples>
+                <p1:OutputPath>led_map.json</p1:OutputPath>
+              </Combinator>
             </Expression>
           </Nodes>
           <Edges>
             <Edge From="0" To="1" Label="Source1" />
             <Edge From="1" To="2" Label="Source1" />
+            <Edge From="1" To="12" Label="Source1" />
+            <Edge From="2" To="3" Label="Source1" />
+            <Edge From="4" To="5" Label="Source1" />
+            <Edge From="5" To="6" Label="Source1" />
+            <Edge From="6" To="7" Label="Source1" />
+            <Edge From="7" To="8" Label="Source1" />
+            <Edge From="8" To="9" Label="Source1" />
+            <Edge From="9" To="10" Label="Source1" />
+            <Edge From="10" To="11" Label="Source1" />
+            <Edge From="11" To="12" Label="Source2" />
           </Edges>
         </Workflow>
       </Expression>
