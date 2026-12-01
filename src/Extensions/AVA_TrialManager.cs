@@ -6,6 +6,9 @@
 //   2. Observable: drop an AVA_TrialPhaseSource node into the workflow and subscribe
 //      to phase changes using standard Bonsai operators (Condition, Where, etc.)
 //
+// Phase transitions are flexible: any phase can transition to any other phase,
+// allowing different trial structures for different studies.
+//
 // @hamid
 
 using System;
@@ -16,13 +19,24 @@ using Bonsai;
 
 public enum AVA_TrialPhase
 {
-    Idle,           // No trial active, waiting for session start
-    Staging,        // Pattern is being staged on Arduino (no show yet)
-    WaitForTrigger, // Staged and waiting for trigger event (mouse enters zone, or keypress)
-    StimulusOn,     // LEDs are on, waiting for response
-    WaitForResponse,// Within the response window
-    ITI,            // Inter-trial interval
-    Complete        // All trials finished
+    Config,          // Preflight: awaiting hardware ready signals (e.g. Arduino "READY")
+    Idle,            // All systems ready, waiting for session start (e.g. Tab press)
+    Baseline,        // Recording baseline activity before trial events begin
+    WaitForTrigger,  // Waiting for trigger event (e.g. mouse enters trigger zone)
+    Staging,         // Staging a stimuluspattern (e.g. loading LED pattern before display)
+    CueOn,           // Cue is active (e.g. a cueing stimulus that precedes a separate stimulus)
+    ICI,             // Inter-cue interval (time period between separate cues)
+    StimulusOn,      // Stimulus is active (e.g. LEDs on)
+    ISI,             // Inter-stimulus interval (time period between separate stimuli)
+    Delay,           // Delay period (e.g. response delay, memory delay)
+    WaitForResponse, // Waiting for response (e.g. lick detection)
+    Reward,          // Reward is being dispensed (e.g. water valve open)
+    Error,           // Incorrect response detected (e.g. wrong port licked)
+    Feedback,        // Feedback delivery (e.g. tone, visual cue indicating outcome)
+    Timeout,         // Animal failed to respond within allowed window (missed trial)
+    Catch,           // Catch/probe trial with altered or absent contingencies
+    ITI,             // Inter-trial interval (flexible timer, possibly with jitter)
+    Complete         // All trials finished
 }
 
 public static class AVA_TrialManager
@@ -34,7 +48,7 @@ public static class AVA_TrialManager
     private static string _rewardTile;
 
     private static BehaviorSubject<AVA_TrialPhase> _phaseSubject =
-        new BehaviorSubject<AVA_TrialPhase>(AVA_TrialPhase.Idle);
+        new BehaviorSubject<AVA_TrialPhase>(AVA_TrialPhase.Config);
 
     // Observable stream of phase changes — AVA_TrialPhaseSource subscribes to this
     public static IObservable<AVA_TrialPhase> PhaseChanged
@@ -47,11 +61,12 @@ public static class AVA_TrialManager
         get { return _phase; }
         set
         {
+            AVA_TrialPhase previous = _phase;
             _phase = value;
             _phaseSubject.OnNext(value);
             Console.WriteLine(
-                String.Format("TrialState: {0} (trial {1}/{2})",
-                    _phase, _trialIndex, _totalTrials));
+                String.Format("TrialState: {0} -> {1} (trial {2}/{3})",
+                    previous, _phase, _trialIndex, _totalTrials));
         }
     }
 
@@ -82,12 +97,12 @@ public static class AVA_TrialManager
 
     public static void Reset(int totalTrials)
     {
-        _phase = AVA_TrialPhase.Idle;
+        _phase = AVA_TrialPhase.Config;
         _trialIndex = 0;
         _totalTrials = totalTrials;
         _currentTrialType = "";
         _rewardTile = "";
-        _phaseSubject.OnNext(AVA_TrialPhase.Idle);
+        _phaseSubject.OnNext(AVA_TrialPhase.Config);
     }
 
     public static void SetTrial(int index, string trialType, string rewardTile)
@@ -102,10 +117,11 @@ public static class AVA_TrialManager
 // Source node that emits the current trial phase whenever it changes.
 // Drop this into the workflow and use Condition, Where, etc. downstream.
 //
-// Example — gate the trigger key:
-//   KeyDown (T) → WithLatestFrom (AVA_TrialPhaseSource) → Condition (it != Complete)
+// Example — gate on a specific phase:
+//   AVA_TrialPhaseSource → Condition (it == WaitForTrigger) → ...
 //
-// Or simply subscribe to see phase transitions in real time.
+// Or use WithLatestFrom to check the current phase before acting:
+//   SomeEvent → WithLatestFrom(AVA_TrialPhaseSource) → Condition (it.Item2 == WaitForTrigger)
 
 [Description("Emits the current trial phase whenever it changes. Subscribe to gate or monitor trial state.")]
 public class AVA_TrialPhaseSource : Source<AVA_TrialPhase>
@@ -113,6 +129,37 @@ public class AVA_TrialPhaseSource : Source<AVA_TrialPhase>
     public override IObservable<AVA_TrialPhase> Generate()
     {
         return AVA_TrialManager.PhaseChanged;
+    }
+}
+
+
+// Transition node: sets AVA_TrialManager.Phase to a configurable target phase.
+// Wire any event into this to trigger a phase transition. The input is passed
+// through unchanged, so you can chain further actions after the transition.
+//
+// Examples:
+//   LickDetected → AVA_TrialPhaseTransition (TargetPhase: Reward) → valve logic
+//   Timer → AVA_TrialPhaseTransition (TargetPhase: ITI) → LED blackout
+//   AVA_TrialPhaseSource → Condition → AVA_TrialPhaseTransition → ...
+
+[Description("Transitions the trial state machine to the specified phase. Accepts any input type and passes it through.")]
+public class AVA_TrialPhaseTransition : Combinator
+{
+    [Description("The phase to transition to.")]
+    public AVA_TrialPhase TargetPhase { get; set; }
+
+    public AVA_TrialPhaseTransition()
+    {
+        TargetPhase = AVA_TrialPhase.Idle;
+    }
+
+    public override IObservable<TSource> Process<TSource>(IObservable<TSource> source)
+    {
+        return source.Select(input =>
+        {
+            AVA_TrialManager.Phase = TargetPhase;
+            return input;
+        });
     }
 }
 

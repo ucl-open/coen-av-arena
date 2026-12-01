@@ -37,8 +37,17 @@ public class AVA_BitmaskMessage : Transform<byte[], byte[]>
             {
                 if (pattern[i] == 1) count++;
             }
+
+            // Debug: hex dump of packet bytes
+            string hex = "";
+            for (int b = 0; b < packet.Length; b++)
+            {
+                if (b > 0) hex += " ";
+                hex += packet[b].ToString("X2");
+            }
             Console.WriteLine("Bitmask {0}: {1} LEDs on",
                 Staged ? "staged" : "sent", count);
+            Console.WriteLine("BitmaskMsg PACKET [{0} bytes]: {1}", packet.Length, hex);
 
             return Observable.Return(packet);
         });
