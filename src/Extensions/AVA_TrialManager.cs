@@ -1,5 +1,6 @@
 // AVA_TrialManager.cs
-// Static class that broadcasts the current trial state across the Bonsai workflow.
+// Manages trial-level phases during an experiment. Only active when
+// AVA_StateManager.State == Experiment.
 //
 // Two ways to read state:
 //   1. Static fields: AVA_TrialManager.Phase, .TrialIndex, etc. (direct, any node)
@@ -8,6 +9,8 @@
 //
 // Phase transitions are flexible: any phase can transition to any other phase,
 // allowing different trial structures for different studies.
+//
+// For top-level workflow state (Config, Idle, Experiment), see AVA_StateManager.
 //
 // @hamid
 
@@ -19,11 +22,10 @@ using Bonsai;
 
 public enum AVA_TrialPhase
 {
-    Config,          // Preflight: awaiting hardware ready signals (e.g. Arduino "READY")
-    Idle,            // All systems ready, waiting for session start (e.g. Tab press)
+    None,            // No active trial (experiment not yet started or between sessions)
     Baseline,        // Recording baseline activity before trial events begin
     WaitForTrigger,  // Waiting for trigger event (e.g. mouse enters trigger zone)
-    Staging,         // Staging a stimuluspattern (e.g. loading LED pattern before display)
+    Staging,         // Staging a stimulus pattern (e.g. loading LED pattern before display)
     CueOn,           // Cue is active (e.g. a cueing stimulus that precedes a separate stimulus)
     ICI,             // Inter-cue interval (time period between separate cues)
     StimulusOn,      // Stimulus is active (e.g. LEDs on)
@@ -34,7 +36,7 @@ public enum AVA_TrialPhase
     Error,           // Incorrect response detected (e.g. wrong port licked)
     Feedback,        // Feedback delivery (e.g. tone, visual cue indicating outcome)
     Timeout,         // Animal failed to respond within allowed window (missed trial)
-    Catch,           // Catch/probe trial with altered or absent contingencies
+    Catch,           // Catch/probe period with altered or absent contingencies
     ITI,             // Inter-trial interval (flexible timer, possibly with jitter)
     Complete         // All trials finished
 }
@@ -48,7 +50,7 @@ public static class AVA_TrialManager
     private static string _rewardTile;
 
     private static BehaviorSubject<AVA_TrialPhase> _phaseSubject =
-        new BehaviorSubject<AVA_TrialPhase>(AVA_TrialPhase.Config);
+        new BehaviorSubject<AVA_TrialPhase>(AVA_TrialPhase.None);
 
     // Observable stream of phase changes — AVA_TrialPhaseSource subscribes to this
     public static IObservable<AVA_TrialPhase> PhaseChanged
@@ -95,14 +97,21 @@ public static class AVA_TrialManager
         get { return _trialIndex >= _totalTrials; }
     }
 
-    public static void Reset(int totalTrials)
+    public static void Reset()
     {
-        _phase = AVA_TrialPhase.Config;
+        _phase = AVA_TrialPhase.None;
         _trialIndex = 0;
-        _totalTrials = totalTrials;
+        _totalTrials = 0;
         _currentTrialType = "";
         _rewardTile = "";
-        _phaseSubject.OnNext(AVA_TrialPhase.Config);
+        _phaseSubject.OnNext(AVA_TrialPhase.None);
+        Console.WriteLine("TrialManager: Reset to None");
+    }
+
+    public static void Reset(int totalTrials)
+    {
+        Reset();
+        _totalTrials = totalTrials;
     }
 
     public static void SetTrial(int index, string trialType, string rewardTile)
@@ -150,7 +159,7 @@ public class AVA_TrialPhaseTransition : Combinator
 
     public AVA_TrialPhaseTransition()
     {
-        TargetPhase = AVA_TrialPhase.Idle;
+        TargetPhase = AVA_TrialPhase.None;
     }
 
     public override IObservable<TSource> Process<TSource>(IObservable<TSource> source)

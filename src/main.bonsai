@@ -505,6 +505,11 @@
                     </Combinator>
                   </Expression>
                   <Expression xsi:type="Combinator">
+                    <Combinator xsi:type="rx:Timer">
+                      <rx:DueTime>PT3S</rx:DueTime>
+                    </Combinator>
+                  </Expression>
+                  <Expression xsi:type="Combinator">
                     <Combinator xsi:type="port:SerialReadLine">
                       <port:PortName>ArduinoPort</port:PortName>
                     </Combinator>
@@ -518,6 +523,7 @@
                   <Edge From="5" To="6" Label="Source1" />
                   <Edge From="7" To="8" Label="Source1" />
                   <Edge From="9" To="10" Label="Source1" />
+                  <Edge From="10" To="11" Label="Source1" />
                 </Edges>
               </Workflow>
             </Expression>
@@ -2059,12 +2065,20 @@ Item4 as ExposureTime)</scr:Expression>
                           </Combinator>
                         </Expression>
                         <Expression xsi:type="Combinator">
+                          <Combinator xsi:type="p1:AVA_StateTransition">
+                            <p1:TargetState>Idle</p1:TargetState>
+                          </Combinator>
+                        </Expression>
+                        <Expression xsi:type="Combinator">
                           <Combinator xsi:type="p1:AVA_TrialPhaseTransition">
-                            <p1:TargetPhase>Idle</p1:TargetPhase>
+                            <p1:TargetPhase>ISI</p1:TargetPhase>
                           </Combinator>
                         </Expression>
                         <Expression xsi:type="Combinator">
                           <Combinator xsi:type="p1:AVA_TrialPhaseSource" />
+                        </Expression>
+                        <Expression xsi:type="Combinator">
+                          <Combinator xsi:type="p1:AVA_StateSource" />
                         </Expression>
                       </Nodes>
                       <Edges>
@@ -2077,6 +2091,7 @@ Item4 as ExposureTime)</scr:Expression>
                         <Edge From="6" To="7" Label="Source1" />
                         <Edge From="7" To="8" Label="Source1" />
                         <Edge From="8" To="9" Label="Source1" />
+                        <Edge From="8" To="10" Label="Source1" />
                       </Edges>
                     </Workflow>
                   </Expression>
@@ -2131,6 +2146,9 @@ Item4 as ExposureTime)</scr:Expression>
             <Edge From="9" To="10" Label="Source1" />
           </Edges>
         </Workflow>
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="p1:AVA_ArenaReset" />
       </Expression>
     </Nodes>
     <Edges />
