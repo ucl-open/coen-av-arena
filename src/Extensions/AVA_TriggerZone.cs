@@ -31,7 +31,7 @@ public class AVA_TriggerZone : Transform<Point2f, bool>
     private float _radius;
     private float _width;
     private float _height;
-    private bool _requireTrialPhase;
+    private bool _requireTrialState;
 
     [Description("Shape of the trigger zone.")]
     public AVA_ZoneShape Shape
@@ -76,10 +76,10 @@ public class AVA_TriggerZone : Transform<Point2f, bool>
     }
 
     [Description("If true, only fires during ITI or WaitForTrigger phases. Set false for testing without trials.")]
-    public bool RequireTrialPhase
+    public bool RequireTrialState
     {
-        get { return _requireTrialPhase; }
-        set { _requireTrialPhase = value; }
+        get { return _requireTrialState; }
+        set { _requireTrialState = value; }
     }
 
     public AVA_TriggerZone()
@@ -90,7 +90,7 @@ public class AVA_TriggerZone : Transform<Point2f, bool>
         _radius = 50;
         _width = 100;
         _height = 100;
-        _requireTrialPhase = true;
+        _requireTrialState = true;
     }
 
     public override IObservable<bool> Process(IObservable<Point2f> source)
@@ -117,11 +117,11 @@ public class AVA_TriggerZone : Transform<Point2f, bool>
             return source.Select(centroid =>
             {
                 // Check trial phase if required
-                if (_requireTrialPhase)
+                if (_requireTrialState)
                 {
-                    AVA_TrialPhase phase = AVA_TrialManager.Phase;
-                    if (phase != AVA_TrialPhase.ITI &&
-                        phase != AVA_TrialPhase.WaitForTrigger)
+                    AVA_TrialState state = AVA_TrialManager.State;
+                    if (state != AVA_TrialState.ITI &&
+                        state != AVA_TrialState.WaitForTrigger)
                     {
                         wasInZone = false;
                         return false;

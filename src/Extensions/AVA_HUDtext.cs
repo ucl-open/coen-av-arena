@@ -1,11 +1,11 @@
 // AVA_HUDtext.cs
 // Renders dynamic text onto a black canvas for use as an AVA_HUD overlay layer.
-// Accepts a string or AVA_TrialPhase observable and produces an IplImage each
+// Accepts a string or AVA_TrialState observable and produces an IplImage each
 // time the input changes.  CombineLatest in the HUD re-composites every camera
 // frame using the most recent text canvas, so the display stays in sync.
 //
 // Wiring example:
-//   AVA_TrialPhaseSource → AVA_HUDtext ──┐
+//   AVA_TrialStateSource → AVA_HUDtext ──┐
 //   Camera (BGR) ───────────────────────────├→ CombineLatest → AVA_HUD
 //   Other overlays ─────────────────────────┘
 //
@@ -17,7 +17,7 @@ using System.Reactive.Linq;
 using Bonsai;
 using OpenCV.Net;
 
-[Description("Renders a dynamic string onto a black canvas for HUD overlay. Accepts a string or AVA_TrialPhase input.")]
+[Description("Renders a dynamic string onto a black canvas for HUD overlay. Accepts a string or AVA_TrialState input.")]
 public class AVA_HUDtext : Transform<string, IplImage>
 {
     private int _width;
@@ -150,9 +150,21 @@ public class AVA_HUDtext : Transform<string, IplImage>
         return source.Select(text => RenderText(text));
     }
 
-    // ── AVA_TrialPhase input (direct wiring from AVA_TrialPhaseSource) ──
-    public IObservable<IplImage> Process(IObservable<AVA_TrialPhase> source)
+    // ── AVA_TrialState input (direct wiring from AVA_TrialStateSource) ──
+    public IObservable<IplImage> Process(IObservable<AVA_TrialState> source)
     {
-        return source.Select(phase => RenderText(phase.ToString()));
+        return source.Select(state => RenderText(state.ToString()));
+    }
+
+    // ── AVA_ExperimentState input (direct wiring from AVA_ExperimentStateSource) ──
+    public IObservable<IplImage> Process(IObservable<AVA_ExperimentState> source)
+    {
+        return source.Select(state => RenderText(state.ToString()));
+    }
+
+    // ── AVA_ArenaState input (direct wiring from AVA_ArenaStateSource) ──
+    public IObservable<IplImage> Process(IObservable<AVA_ArenaState> source)
+    {
+        return source.Select(state => RenderText(state.ToString()));
     }
 }

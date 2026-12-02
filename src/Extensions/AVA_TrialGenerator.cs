@@ -182,8 +182,9 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
                 {
                     if (!complete)
                     {
-                        AVA_TrialManager.Phase = AVA_TrialPhase.Complete;
-                        Console.WriteLine("TrialManager: All trials complete");
+                        AVA_TrialManager.State = AVA_TrialState.Complete;
+                        AVA_ExperimentManager.State = AVA_ExperimentState.Complete;
+                        Console.WriteLine("ExperimentManager: All trials complete");
                         complete = true;
                     }
                     return Observable.Empty<byte[]>();
@@ -191,7 +192,7 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
 
                 AVA_TrialDef trial = sequence[index];
                 AVA_TrialManager.SetTrial(index + 1, trial.TrialType, trial.RewardTile);
-                AVA_TrialManager.Phase = AVA_TrialPhase.Staging;
+                AVA_TrialManager.State = AVA_TrialState.Staging;
 
                 Console.WriteLine(String.Format(
                     "TrialManager: Trial {0}/{1} - {2} (reward: {3})",
