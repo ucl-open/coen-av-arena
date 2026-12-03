@@ -1,10 +1,10 @@
-// AVA_ArenaManager.cs
+// ArenaManager.cs
 // Top-level workflow state manager for the arena.
 //
 // Tracks three states:
 //   Config     → preflight checks (Arduino ready, CSV loaded, etc.)
 //   Idle       → all systems ready, waiting for experimenter to start
-//   Experiment → experiment is running, trial states managed by AVA_TrialManager
+//   Experiment → experiment is running, trial states managed by TrialManager
 //
 // Handles global reset on workflow startup so static fields don't carry
 // over from a previous run within the same Bonsai session.
@@ -21,10 +21,10 @@ public enum AVA_ArenaState
 {
     Config,      // Preflight: awaiting hardware/software ready signals
     Idle,        // All systems ready, waiting for session start (e.g. Tab press)
-    Experiment   // Experiment is running (trial states managed by AVA_TrialManager)
+    Experiment   // Experiment is running (trial states managed by TrialManager)
 }
 
-public static class AVA_ArenaManager
+public static class ArenaManager
 {
     private static AVA_ArenaState _state;
 
@@ -75,8 +75,8 @@ public static class AVA_ArenaManager
         Console.WriteLine("ArenaState: Config");
 
         // Also reset the experiment and trial managers
-        AVA_ExperimentManager.Reset();
-        AVA_TrialManager.Reset();
+        ExperimentManager.Reset();
+        TrialManager.Reset();
 
     }
 }
@@ -95,8 +95,8 @@ public class AVA_ArenaReset : Source<AVA_ArenaState>
     {
         return Observable.Defer(() =>
         {
-            AVA_ArenaManager.Reset();
-            return AVA_ArenaManager.StateChanged;
+            ArenaManager.Reset();
+            return ArenaManager.StateChanged;
         });
     }
 }
@@ -112,12 +112,12 @@ public class AVA_ArenaStateSource : Source<AVA_ArenaState>
 {
     public override IObservable<AVA_ArenaState> Generate()
     {
-        return AVA_ArenaManager.StateChanged;
+        return ArenaManager.StateChanged;
     }
 }
 
 
-// Transition node: sets AVA_ArenaManager.State to a configurable target state.
+// Transition node: sets ArenaManager.State to a configurable target state.
 // Accepts any input type and passes it through.
 //
 // Examples:
@@ -139,7 +139,7 @@ public class AVA_ArenaStateTransition : Combinator
     {
         return source.Select(input =>
         {
-            AVA_ArenaManager.State = TargetState;
+            ArenaManager.State = TargetState;
             return input;
         });
     }

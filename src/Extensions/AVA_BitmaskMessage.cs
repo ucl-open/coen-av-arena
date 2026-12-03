@@ -23,7 +23,7 @@ public class AVA_BitmaskMessage : Transform<byte[], byte[]>
     {
         return source.SelectMany(pattern =>
         {
-            if (AVA_Mode.Current != AVA_ModeState.Bitmask)
+            if (ModeManager.Current != AVA_ModeState.Bitmask)
             {
                 return Observable.Empty<byte[]>();
             }

@@ -1,7 +1,7 @@
-// AVA_ExperimentManager.cs
+// ExperimentManager.cs
 // Mid-level experiment lifecycle manager. Sits between the arena-level
-// AVA_ArenaManager (Config/Idle/Experiment) and the trial-level
-// AVA_TrialManager (Baseline/WaitForTrigger/StimulusOn/...).
+// ArenaManager (Config/Idle/Experiment) and the trial-level
+// TrialManager (Baseline/WaitForTrigger/StimulusOn/...).
 //
 // Tracks whether an experiment has been loaded, validated, and started,
 // and whether it is running, paused, or complete.
@@ -11,7 +11,7 @@
 //                              ↕
 //                           Paused
 //
-// Reset is called automatically by AVA_ArenaManager.Reset() on workflow
+// Reset is called automatically by ArenaManager.Reset() on workflow
 // startup, so static fields don't carry over from a previous run.
 //
 // @hamid
@@ -27,13 +27,13 @@ public enum AVA_ExperimentState
     None,       // No experiment loaded
     Loading,    // Loading experiment files (CSV, validation in progress)
     Ready,      // Experiment loaded and validated, waiting to start
-    Running,    // Experiment in progress (trials managed by AVA_TrialManager)
+    Running,    // Experiment in progress (trials managed by TrialManager)
     Paused,     // Experiment paused mid-session
     Complete,   // All trials finished
     Error       // Experiment-level error (e.g. validation failure)
 }
 
-public static class AVA_ExperimentManager
+public static class ExperimentManager
 {
     private static AVA_ExperimentState _state;
 
@@ -60,7 +60,7 @@ public static class AVA_ExperimentManager
     }
 
     // Resets the experiment state to None.
-    // Called by AVA_ArenaManager.Reset() on workflow startup.
+    // Called by ArenaManager.Reset() on workflow startup.
     public static void Reset()
     {
         _state = AVA_ExperimentState.None;
@@ -83,12 +83,12 @@ public class AVA_ExperimentStateSource : Source<AVA_ExperimentState>
 {
     public override IObservable<AVA_ExperimentState> Generate()
     {
-        return AVA_ExperimentManager.StateChanged;
+        return ExperimentManager.StateChanged;
     }
 }
 
 
-// Transition node: sets AVA_ExperimentManager.State to a configurable target.
+// Transition node: sets ExperimentManager.State to a configurable target.
 // Accepts any input type and passes it through.
 //
 // Examples:
@@ -111,7 +111,7 @@ public class AVA_ExperimentStateTransition : Combinator
     {
         return source.Select(input =>
         {
-            AVA_ExperimentManager.State = TargetState;
+            ExperimentManager.State = TargetState;
             return input;
         });
     }

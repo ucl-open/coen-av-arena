@@ -11,7 +11,7 @@ public enum AVA_CsvIndexMode
 }
 
 // ── Shared extraction logic ────────────────────────────────────────
-public static class AVA_CsvParserHelper
+public static class ColumnExtractor
 {
     public static string[] ExtractColumns(string[] row, AVA_CsvIndexMode indexMode, int startColumn, int endColumn)
     {
@@ -40,10 +40,39 @@ public static class AVA_CsvParserHelper
 
         return values;
     }
+
+    public static string[] ExtractColumns(object[] row, AVA_CsvIndexMode indexMode, int startColumn, int endColumn)
+    {
+        if (row.Length == 0)
+        {
+            return new string[0];
+        }
+
+        int offset = indexMode == AVA_CsvIndexMode.OneBased ? 1 : 0;
+        int start = startColumn - offset;
+        int end = endColumn - offset;
+
+        if (end >= row.Length)
+        {
+            Console.WriteLine("CsvParser: EndColumn {0} exceeds row length {1}, clamping",
+                endColumn, row.Length);
+            end = row.Length - 1;
+        }
+
+        int count = end - start + 1;
+        string[] values = new string[count];
+        for (int i = 0; i < count; i++)
+        {
+            object val = row[start + i];
+            values[i] = val != null ? val.ToString().Trim() : "";
+        }
+
+        return values;
+    }
 }
 
 // ── String output ──────────────────────────────────────────────────
-[Description("Extracts a range of columns from a string[] row and outputs them as a comma-separated string.")]
+[Description("Extracts a range of columns from a row and outputs them as a comma-separated string. Accepts string[] or object[] input.")]
 public class AVA_Csv2Str : Transform<string[], string>
 {
     [Description("Whether StartColumn and EndColumn are 0-based or 1-based.")]
@@ -66,14 +95,23 @@ public class AVA_Csv2Str : Transform<string[], string>
     {
         return source.Select(row =>
         {
-            string[] values = AVA_CsvParserHelper.ExtractColumns(row, IndexMode, StartColumn, EndColumn);
+            string[] values = ColumnExtractor.ExtractColumns(row, IndexMode, StartColumn, EndColumn);
+            return string.Join(",", values);
+        });
+    }
+
+    public IObservable<string> Process(IObservable<object[]> source)
+    {
+        return source.Select(row =>
+        {
+            string[] values = ColumnExtractor.ExtractColumns(row, IndexMode, StartColumn, EndColumn);
             return string.Join(",", values);
         });
     }
 }
 
 // ── Byte output ────────────────────────────────────────────────────
-[Description("Extracts a range of columns from a string[] row and parses them into a byte[]. Use with AVA_CsvReader to feed LED patterns into AVA_BitmaskMessage.")]
+[Description("Extracts a range of columns from a row and parses them into a byte[]. Accepts string[] or object[] input. Use with AVA_CsvReader to feed LED patterns into AVA_BitmaskMessage.")]
 public class AVA_Csv2Byte : Transform<string[], byte[]>
 {
     [Description("Whether StartColumn and EndColumn are 0-based or 1-based.")]
@@ -96,7 +134,21 @@ public class AVA_Csv2Byte : Transform<string[], byte[]>
     {
         return source.Select(row =>
         {
-            string[] values = AVA_CsvParserHelper.ExtractColumns(row, IndexMode, StartColumn, EndColumn);
+            string[] values = ColumnExtractor.ExtractColumns(row, IndexMode, StartColumn, EndColumn);
+            byte[] result = new byte[values.Length];
+            for (int i = 0; i < values.Length; i++)
+            {
+                result[i] = byte.Parse(values[i]);
+            }
+            return result;
+        });
+    }
+
+    public IObservable<byte[]> Process(IObservable<object[]> source)
+    {
+        return source.Select(row =>
+        {
+            string[] values = ColumnExtractor.ExtractColumns(row, IndexMode, StartColumn, EndColumn);
             byte[] result = new byte[values.Length];
             for (int i = 0; i < values.Length; i++)
             {
@@ -108,7 +160,7 @@ public class AVA_Csv2Byte : Transform<string[], byte[]>
 }
 
 // ── Double output ──────────────────────────────────────────────────
-[Description("Extracts a range of columns from a string[] row and parses them into a double[].")]
+[Description("Extracts a range of columns from a row and parses them into a double[]. Accepts string[] or object[] input.")]
 public class AVA_Csv2Double : Transform<string[], double[]>
 {
     [Description("Whether StartColumn and EndColumn are 0-based or 1-based.")]
@@ -131,7 +183,21 @@ public class AVA_Csv2Double : Transform<string[], double[]>
     {
         return source.Select(row =>
         {
-            string[] values = AVA_CsvParserHelper.ExtractColumns(row, IndexMode, StartColumn, EndColumn);
+            string[] values = ColumnExtractor.ExtractColumns(row, IndexMode, StartColumn, EndColumn);
+            double[] result = new double[values.Length];
+            for (int i = 0; i < values.Length; i++)
+            {
+                result[i] = double.Parse(values[i]);
+            }
+            return result;
+        });
+    }
+
+    public IObservable<double[]> Process(IObservable<object[]> source)
+    {
+        return source.Select(row =>
+        {
+            string[] values = ColumnExtractor.ExtractColumns(row, IndexMode, StartColumn, EndColumn);
             double[] result = new double[values.Length];
             for (int i = 0; i < values.Length; i++)
             {

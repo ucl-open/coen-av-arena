@@ -1,71 +1,148 @@
-// Extensions/AVA_CsvReader.cs
+// AVA_CsvReader.cs
+// Reads a CSV file with two modes:
+//
+//   1. Load-all (generic trigger):  any non-int input triggers a full load
+//      and returns all rows as object[][].  Prints a summary to console.
+//
+//   2. Single-row (int input):  returns the columns for a 1-based row
+//      number.  Lazy-loads the file on first call.
+//
+// ScanPattern controls field parsing:
+//   %s → string (default)    %f → double    %d → int
+//   Single specifier applies to all columns.
+//   Mixed pattern (e.g. %s%f%d) applies per column, cycling.
+//   Fields that fail to parse fall back to string.
+//
+// Properties mirror the native io:CsvReader (FilePath, Separator,
+// ScanPattern, SkipRows) so AVA_CsvReader is a drop-in replacement
+// that also logs to console.
+//
+// Wiring examples:
+//   Load-all:   trigger → AVA_CsvReader → BehaviorSubject("TrialArray")
+//   Single-row: TrialNumber (int) → AVA_CsvReader → process columns
+//
+// @hamid
+
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Reactive.Linq;
 using Bonsai;
 
-[Description("Reads a CSV file and returns the column values for a given 1-based row number. Row 1 is the first data row (after the header, if present).")]
-public class AVA_CsvReader : Transform<int, string[]>
+[Description("Reads a CSV file. Trigger with any input to load all rows (object[][]), or pass an int to get a single 1-based row (object[]). ScanPattern controls field types: %s (string), %f (double), %d (int).")]
+public class AVA_CsvReader : Combinator<object[][]>
 {
-    private string[][] _rows;
-    private string[] _headers;
+    private object[][] _rows;
     private bool _loaded;
+    private string _filePath;
+    private string _separator;
+    private string _scanPattern;
+    private int _skipRows;
 
-    [Description("Path to the CSV file.")]
-    public string FilePath { get; set; }
+    [Description("Path to the CSV file (relative to Bonsai working directory).")]
+    public string FilePath
+    {
+        get { return _filePath; }
+        set { _filePath = value; }
+    }
 
-    [Description("If true, the first row is treated as a header and skipped when indexing.")]
-    public bool HasHeader { get; set; }
+    [Description("Column delimiter character. Default is comma.")]
+    public string Separator
+    {
+        get { return _separator; }
+        set { _separator = value; }
+    }
+
+    [Description("Field type pattern. %s = string, %f = double, %d = int. Single specifier applies to all columns; mixed (e.g. %s%f%d) applies per column, cycling.")]
+    public string ScanPattern
+    {
+        get { return _scanPattern; }
+        set { _scanPattern = value; }
+    }
+
+    [Description("Number of rows to skip from the top of the file (e.g. 1 to skip a header row).")]
+    public int SkipRows
+    {
+        get { return _skipRows; }
+        set { _skipRows = value; }
+    }
 
     public AVA_CsvReader()
     {
-        FilePath = "";
-        HasHeader = true;
+        _filePath = "";
+        _separator = ",";
+        _scanPattern = "%s";
+        _skipRows = 0;
         _loaded = false;
     }
 
-    private void EnsureLoaded()
+    private void Load()
     {
-        if (_loaded) return;
+        _loaded = false;
 
-        if (!File.Exists(FilePath))
+        if (!File.Exists(_filePath))
         {
-            Console.WriteLine("CsvReader: File not found: '{0}'", FilePath);
-            _headers = new string[0];
-            _rows = new string[0][];
+            Console.WriteLine(String.Format(
+                "CsvReader: File not found: '{0}'", _filePath));
+            _rows = new object[0][];
             _loaded = true;
             return;
         }
 
-        string[] lines = File.ReadAllLines(FilePath);
-        List<string[]> dataRows = new List<string[]>();
-        _headers = new string[0];
+        char[] typeSpec = ParseScanPattern(_scanPattern);
+        string[] lines = File.ReadAllLines(_filePath);
+        List<object[]> dataRows = new List<object[]>();
+        int skipped = 0;
 
         for (int i = 0; i < lines.Length; i++)
         {
             string line = lines[i].Trim();
             if (line.Length == 0) continue;
 
-            string[] columns = ParseCsvLine(line);
-
-            if (i == 0 && HasHeader)
+            if (skipped < _skipRows)
             {
-                _headers = columns;
+                skipped++;
                 continue;
             }
 
-            dataRows.Add(columns);
+            string[] columns = SplitCsvLine(line, _separator);
+            object[] parsed = new object[columns.Length];
+            for (int c = 0; c < columns.Length; c++)
+            {
+                parsed[c] = ConvertField(columns[c], typeSpec[c % typeSpec.Length]);
+            }
+            dataRows.Add(parsed);
         }
 
         _rows = dataRows.ToArray();
         _loaded = true;
-        Console.WriteLine("CsvReader: Loaded {0} rows from '{1}' ({2} columns)",
-            _rows.Length, FilePath, _headers.Length > 0 ? _headers.Length : (_rows.Length > 0 ? _rows[0].Length : 0));
+
+        int numColumns = _rows.Length > 0 ? _rows[0].Length : 0;
+
+        Console.WriteLine(String.Format(
+            "CsvReader: Loaded {0} rows from '{1}' ({2} columns)",
+            _rows.Length, _filePath, numColumns));
     }
 
-    public override IObservable<string[]> Process(IObservable<int> source)
+    private void EnsureLoaded()
+    {
+        if (!_loaded) Load();
+    }
+
+    // ── Load-all mode: any input triggers a fresh read, returns all rows ──
+    public override IObservable<object[][]> Process<TSource>(IObservable<TSource> source)
+    {
+        return source.Select(_ =>
+        {
+            Load();
+            return _rows;
+        });
+    }
+
+    // ── Single-row mode: 1-based row number, lazy-loads on first call ──
+    public IObservable<object[]> Process(IObservable<int> source)
     {
         return source.Select(trialNumber =>
         {
@@ -74,17 +151,69 @@ public class AVA_CsvReader : Transform<int, string[]>
             int index = trialNumber - 1;
             if (index < 0 || index >= _rows.Length)
             {
-                Console.WriteLine("CsvReader: Row {0} out of range (1-{1})", trialNumber, _rows.Length);
-                return new string[0];
+                Console.WriteLine(String.Format(
+                    "CsvReader: Row {0} out of range (1-{1})",
+                    trialNumber, _rows.Length));
+                return new object[0];
             }
 
             return _rows[index];
         });
     }
 
-    private static string[] ParseCsvLine(string line)
+    // ── Scan Pattern ──
+
+    private static char[] ParseScanPattern(string pattern)
     {
-        // Handles quoted fields containing commas
+        List<char> types = new List<char>();
+        if (pattern != null)
+        {
+            for (int i = 0; i < pattern.Length - 1; i++)
+            {
+                if (pattern[i] == '%')
+                {
+                    types.Add(pattern[i + 1]);
+                    i++;
+                }
+            }
+        }
+        if (types.Count == 0)
+        {
+            types.Add('s');
+        }
+        return types.ToArray();
+    }
+
+    private static object ConvertField(string value, char type)
+    {
+        switch (type)
+        {
+            case 'f':
+                double d;
+                if (double.TryParse(value, NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out d))
+                {
+                    return d;
+                }
+                return value;
+            case 'd':
+                int n;
+                if (int.TryParse(value, out n))
+                {
+                    return n;
+                }
+                return value;
+            default:
+                return value;
+        }
+    }
+
+    // ── CSV Parsing ──
+
+    private static string[] SplitCsvLine(string line, string separator)
+    {
+        char sep = (separator != null && separator.Length > 0) ? separator[0] : ',';
+
         List<string> fields = new List<string>();
         bool inQuotes = false;
         int fieldStart = 0;
@@ -95,14 +224,13 @@ public class AVA_CsvReader : Transform<int, string[]>
             {
                 inQuotes = !inQuotes;
             }
-            else if (line[i] == ',' && !inQuotes)
+            else if (line[i] == sep && !inQuotes)
             {
                 fields.Add(StripQuotes(line.Substring(fieldStart, i - fieldStart).Trim()));
                 fieldStart = i + 1;
             }
         }
 
-        // Add the last field
         fields.Add(StripQuotes(line.Substring(fieldStart).Trim()));
         return fields.ToArray();
     }

@@ -1,4 +1,4 @@
-// Extensions/AVA_ZoneManager.cs
+// Extensions/ZoneManager.cs
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -18,7 +18,7 @@ public enum AVA_ZoneType
 }
 
 // ── 2. Static registry ─────────────────────────────────────────────
-public static class AVA_ZoneManager
+public static class ZoneManager
 {
     private static Dictionary<string, IplImage> _zones = new Dictionary<string, IplImage>();
     private static Subject<string> _zoneChanged = new Subject<string>();
@@ -132,7 +132,7 @@ public class AVA_ZoneCapture : Transform<IplImage, IplImage>
     {
         return source.Select(frame =>
         {
-            string name = AVA_ZoneManager.ResolveName(ZoneType, CustomName);
+            string name = ZoneManager.ResolveName(ZoneType, CustomName);
 
             // Convert to grayscale if needed
             IplImage gray;
@@ -153,7 +153,7 @@ public class AVA_ZoneCapture : Transform<IplImage, IplImage>
             CV.Threshold(gray, mask, Threshold, 255, ThresholdTypes.Binary);
 
             // Register with ZoneManager
-            AVA_ZoneManager.Register(name, mask);
+            ZoneManager.Register(name, mask);
 
             // Clean up temporary grayscale if we created one
             if (createdGray)
@@ -192,11 +192,11 @@ public class AVA_ZoneSource : Source<IplImage>
 
     public override IObservable<IplImage> Generate()
     {
-        string name = AVA_ZoneManager.ResolveName(ZoneType, CustomName);
+        string name = ZoneManager.ResolveName(ZoneType, CustomName);
 
-        return AVA_ZoneManager.ZoneChanged
+        return ZoneManager.ZoneChanged
             .Where(changedName => changedName == name)
-            .Select(changedName => AVA_ZoneManager.GetMask(changedName))
+            .Select(changedName => ZoneManager.GetMask(changedName))
             .Where(mask => mask != null);
     }
 }
@@ -223,8 +223,8 @@ public class AVA_ZoneDetector : Transform<Point, bool>
     {
         return source.Select(point =>
         {
-            string name = AVA_ZoneManager.ResolveName(ZoneType, CustomName);
-            return AVA_ZoneManager.Contains(name, point.X, point.Y);
+            string name = ZoneManager.ResolveName(ZoneType, CustomName);
+            return ZoneManager.Contains(name, point.X, point.Y);
         });
     }
 }
@@ -390,7 +390,7 @@ public class AVA_ZoneLoader : Transform<IplImage, byte[]>
         CV.Threshold(gray, mask, Threshold, 255, ThresholdTypes.Binary);
 
         // Register with ZoneManager
-        AVA_ZoneManager.Register(zoneName, mask);
+        ZoneManager.Register(zoneName, mask);
 
         int pixelCount = CV.CountNonZero(mask);
         Console.WriteLine("ZoneLoader: '{0}' captured ({1} pixels in zone)", zoneName, pixelCount);

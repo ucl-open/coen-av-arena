@@ -1,17 +1,17 @@
-// AVA_TrialManager.cs
+// TrialManager.cs
 // Manages trial-level states during an experiment. Only active when
-// AVA_ArenaManager.State == Experiment.
+// ArenaManager.State == Experiment.
 //
 // Two ways to read state:
-//   1. Static fields: AVA_TrialManager.State, .TrialIndex, etc. (direct, any node)
+//   1. Static fields: TrialManager.State, .TrialIndex, etc. (direct, any node)
 //   2. Observable: drop an AVA_TrialStateSource node into the workflow and subscribe
 //      to state changes using standard Bonsai operators (Condition, Where, etc.)
 //
 // State transitions are flexible: any state can transition to any other state,
 // allowing different trial structures for different studies.
 //
-// For top-level workflow state (Config, Idle, Experiment), see AVA_ArenaManager.
-// For experiment lifecycle (None, Loading, Ready, Running), see AVA_ExperimentManager.
+// For top-level workflow state (Config, Idle, Experiment), see ArenaManager.
+// For experiment lifecycle (None, Loading, Ready, Running), see ExperimentManager.
 //
 // @hamid
 
@@ -43,7 +43,7 @@ public enum AVA_TrialState
     Complete            // All trials finished (also triggers AVA_ExperimentState.Complete)
 }
 
-public static class AVA_TrialManager
+public static class TrialManager
 {
     private static AVA_TrialState _state;
     private static int _trialIndex;
@@ -139,12 +139,12 @@ public class AVA_TrialStateSource : Source<AVA_TrialState>
 {
     public override IObservable<AVA_TrialState> Generate()
     {
-        return AVA_TrialManager.StateChanged;
+        return TrialManager.StateChanged;
     }
 }
 
 
-// Transition node: sets AVA_TrialManager.State to a configurable target state.
+// Transition node: sets TrialManager.State to a configurable target state.
 // Wire any event into this to trigger a state transition. The input is passed
 // through unchanged, so you can chain further actions after the transition.
 //
@@ -168,7 +168,7 @@ public class AVA_TrialStateTransition : Combinator
     {
         return source.Select(input =>
         {
-            AVA_TrialManager.State = TargetState;
+            TrialManager.State = TargetState;
             return input;
         });
     }
@@ -176,7 +176,7 @@ public class AVA_TrialStateTransition : Combinator
 
 
 // Source node that emits a formatted trial-info string on every state change.
-// Reads state, trial index, total trials, and trial type from AVA_TrialManager.
+// Reads state, trial index, total trials, and trial type from TrialManager.
 // Wire into AVA_HUDtext for live HUD display.
 //
 // Wiring:
@@ -204,12 +204,12 @@ public class AVA_TrialInfo : Source<string>
 
     public override IObservable<string> Generate()
     {
-        return AVA_TrialManager.StateChanged.Select(state =>
+        return TrialManager.StateChanged.Select(state =>
             String.Format(_format,
-                AVA_TrialManager.TrialIndex,
-                AVA_TrialManager.TotalTrials,
+                TrialManager.TrialIndex,
+                TrialManager.TotalTrials,
                 state,
-                AVA_TrialManager.CurrentTrialType ?? "",
-                AVA_TrialManager.RewardTile ?? ""));
+                TrialManager.CurrentTrialType ?? "",
+                TrialManager.RewardTile ?? ""));
     }
 }

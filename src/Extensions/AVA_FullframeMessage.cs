@@ -19,7 +19,7 @@ public class AVA_FullframeMessage : Transform<byte[], byte[]>
     {
         return source.SelectMany(frame =>
         {
-            if (AVA_Mode.Current != AVA_ModeState.FullFrame)
+            if (ModeManager.Current != AVA_ModeState.FullFrame)
             {
                 return Observable.Empty<byte[]>();
             }

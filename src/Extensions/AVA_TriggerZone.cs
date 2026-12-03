@@ -119,7 +119,7 @@ public class AVA_TriggerZone : Transform<Point2f, bool>
                 // Check trial phase if required
                 if (_requireTrialState)
                 {
-                    AVA_TrialState state = AVA_TrialManager.State;
+                    AVA_TrialState state = TrialManager.State;
                     if (state != AVA_TrialState.ITI &&
                         state != AVA_TrialState.WaitForTrigger)
                     {

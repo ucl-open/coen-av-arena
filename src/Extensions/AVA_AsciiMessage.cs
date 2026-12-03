@@ -21,7 +21,7 @@ public class AVA_AsciiMessage : Transform<string, string>
     {
         return source.SelectMany(key =>
         {
-            if (AVA_Mode.Current != AVA_ModeState.ASCII)
+            if (ModeManager.Current != AVA_ModeState.ASCII)
             {
                 return Observable.Empty<string>();
             }

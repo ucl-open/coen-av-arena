@@ -17,7 +17,7 @@ using System.Reactive.Linq;
 using Bonsai;
 
 // Simple container for one trial definition
-public class AVA_TrialDef
+public class TrialDef
 {
     private string _trialType;
     private string _rewardTile;
@@ -41,18 +41,18 @@ public class AVA_TrialDef
         set { _pattern = value; }
     }
 
-    public AVA_TrialDef(string trialType, string rewardTile, byte[] pattern)
+    public TrialDef(string trialType, string rewardTile, byte[] pattern)
     {
         _trialType = trialType;
         _rewardTile = rewardTile;
         _pattern = pattern;
     }
 
-    public AVA_TrialDef Clone()
+    public TrialDef Clone()
     {
         byte[] copy = new byte[_pattern.Length];
         Array.Copy(_pattern, copy, _pattern.Length);
-        return new AVA_TrialDef(_trialType, _rewardTile, copy);
+        return new TrialDef(_trialType, _rewardTile, copy);
     }
 }
 
@@ -123,7 +123,7 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
         return Observable.Defer(() =>
         {
             // ── Load trial definitions from CSV ──
-            List<AVA_TrialDef> trialDefs = LoadCsv(_csvPath, _numLeds);
+            List<TrialDef> trialDefs = LoadCsv(_csvPath, _numLeds);
 
             if (trialDefs.Count == 0)
             {
@@ -143,7 +143,7 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
             }
 
             // ── Build the full expanded sequence ──
-            List<AVA_TrialDef> sequence = BuildSequence(trialDefs, ratios, _numBlocks);
+            List<TrialDef> sequence = BuildSequence(trialDefs, ratios, _numBlocks);
 
             // ── Pseudo-randomize ──
             sequence = PseudoRandomize(sequence, _maxConsecutive);
@@ -155,7 +155,7 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
             }
 
             // ── Initialize trial state ──
-            AVA_TrialManager.Reset(sequence.Count);
+            TrialManager.Reset(sequence.Count);
 
             Console.WriteLine(String.Format(
                 "TrialManager: Ready - {0} trial types, {1} total trials, max {2} consecutive",
@@ -182,17 +182,17 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
                 {
                     if (!complete)
                     {
-                        AVA_TrialManager.State = AVA_TrialState.Complete;
-                        AVA_ExperimentManager.State = AVA_ExperimentState.Complete;
+                        TrialManager.State = AVA_TrialState.Complete;
+                        ExperimentManager.State = AVA_ExperimentState.Complete;
                         Console.WriteLine("ExperimentManager: All trials complete");
                         complete = true;
                     }
                     return Observable.Empty<byte[]>();
                 }
 
-                AVA_TrialDef trial = sequence[index];
-                AVA_TrialManager.SetTrial(index + 1, trial.TrialType, trial.RewardTile);
-                AVA_TrialManager.State = AVA_TrialState.Staging;
+                TrialDef trial = sequence[index];
+                TrialManager.SetTrial(index + 1, trial.TrialType, trial.RewardTile);
+                TrialManager.State = AVA_TrialState.Staging;
 
                 Console.WriteLine(String.Format(
                     "TrialManager: Trial {0}/{1} - {2} (reward: {3})",
@@ -207,9 +207,9 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
 
     // ── CSV Loading ──
 
-    private static List<AVA_TrialDef> LoadCsv(string path, int numLeds)
+    private static List<TrialDef> LoadCsv(string path, int numLeds)
     {
-        List<AVA_TrialDef> defs = new List<AVA_TrialDef>();
+        List<TrialDef> defs = new List<TrialDef>();
 
         if (!File.Exists(path))
         {
@@ -271,7 +271,7 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
                 }
             }
 
-            defs.Add(new AVA_TrialDef(trialType, rewardTile, pattern));
+            defs.Add(new TrialDef(trialType, rewardTile, pattern));
         }
 
         return defs;
@@ -286,10 +286,10 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
 
     // ── Sequence Building ──
 
-    private static List<AVA_TrialDef> BuildSequence(
-        List<AVA_TrialDef> trialDefs, int[] ratios, int numBlocks)
+    private static List<TrialDef> BuildSequence(
+        List<TrialDef> trialDefs, int[] ratios, int numBlocks)
     {
-        List<AVA_TrialDef> sequence = new List<AVA_TrialDef>();
+        List<TrialDef> sequence = new List<TrialDef>();
 
         for (int block = 0; block < numBlocks; block++)
         {
@@ -308,8 +308,8 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
 
     // ── Pseudo-Randomization ──
 
-    private static List<AVA_TrialDef> PseudoRandomize(
-        List<AVA_TrialDef> sequence, int maxConsecutive)
+    private static List<TrialDef> PseudoRandomize(
+        List<TrialDef> sequence, int maxConsecutive)
     {
         Random rng = new Random();
         int n = sequence.Count;
@@ -318,7 +318,7 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
         for (int i = n - 1; i > 0; i--)
         {
             int j = rng.Next(i + 1);
-            AVA_TrialDef temp = sequence[i];
+            TrialDef temp = sequence[i];
             sequence[i] = sequence[j];
             sequence[j] = temp;
         }
@@ -349,7 +349,7 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
                 if (sequence[c].TrialType == sequence[violationAt].TrialType) continue;
 
                 // Try the swap
-                AVA_TrialDef temp = sequence[violationAt];
+                TrialDef temp = sequence[violationAt];
                 sequence[violationAt] = sequence[c];
                 sequence[c] = temp;
 
@@ -375,7 +375,7 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
                     if (c != violationAt &&
                         sequence[c].TrialType != sequence[violationAt].TrialType)
                     {
-                        AVA_TrialDef temp = sequence[violationAt];
+                        TrialDef temp = sequence[violationAt];
                         sequence[violationAt] = sequence[c];
                         sequence[c] = temp;
                         break;
@@ -405,7 +405,7 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
 
     // Returns the index of the first element in a consecutive run that violates the constraint,
     // or -1 if no violation exists.
-    private static int FindViolation(List<AVA_TrialDef> seq, int maxConsecutive)
+    private static int FindViolation(List<TrialDef> seq, int maxConsecutive)
     {
         int runLength = 1;
         for (int i = 1; i < seq.Count; i++)
@@ -427,7 +427,7 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
     }
 
     // Check for violations in a window around a specific index
-    private static int FindViolationNear(List<AVA_TrialDef> seq, int maxConsecutive, int center)
+    private static int FindViolationNear(List<TrialDef> seq, int maxConsecutive, int center)
     {
         int start = Math.Max(0, center - maxConsecutive);
         int end = Math.Min(seq.Count - 1, center + maxConsecutive);
@@ -466,7 +466,7 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
     // ── Sequence Export ──
 
     private static void ExportSequenceCsv(
-        List<AVA_TrialDef> sequence, string path, int numLeds)
+        List<TrialDef> sequence, string path, int numLeds)
     {
         try
         {
@@ -484,7 +484,7 @@ public class AVA_TrialGenerator : Transform<object, byte[]>
             // Data rows
             for (int t = 0; t < sequence.Count; t++)
             {
-                AVA_TrialDef trial = sequence[t];
+                TrialDef trial = sequence[t];
                 sb.Append(t + 1);
                 sb.Append(",");
                 sb.Append(trial.TrialType);

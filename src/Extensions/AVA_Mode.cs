@@ -1,4 +1,4 @@
-// Extensions/AVA_Mode.cs
+// Extensions/ModeManager.cs
 using System;
 using System.ComponentModel;
 using System.Reactive.Linq;
@@ -12,7 +12,7 @@ public enum AVA_ModeState
     FullFrame
 }
 
-public static class AVA_Mode
+public static class ModeManager
 {
     public static AVA_ModeState Current = AVA_ModeState.Off;
 
@@ -37,18 +37,18 @@ public class AVA_ModeToggle : Transform<object, object>
     {
         return Observable.Defer(() =>
         {
-            AVA_Mode.Reset();
+            ModeManager.Reset();
 
             return source.Select(input =>
             {
-                if (AVA_Mode.Current == Mode)
+                if (ModeManager.Current == Mode)
                 {
-                    AVA_Mode.Current = AVA_ModeState.Off;
+                    ModeManager.Current = AVA_ModeState.Off;
                     Console.WriteLine("Mode: OFF");
                 }
                 else
                 {
-                    AVA_Mode.Current = Mode;
+                    ModeManager.Current = Mode;
                     Console.WriteLine("Mode: {0}", Mode);
                 }
                 return input;
