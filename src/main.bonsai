@@ -1669,80 +1669,6 @@ Item4 as ExposureTime)</scr:Expression>
           </Workflow>
         </Builder>
       </Expression>
-      <Expression xsi:type="Disable">
-        <Builder xsi:type="GroupWorkflow">
-          <Workflow>
-            <Nodes>
-              <Expression xsi:type="Combinator">
-                <Combinator xsi:type="spk:SpinnakerCapture">
-                  <spk:Index xsi:nil="true" />
-                  <spk:ColorProcessing>Default</spk:ColorProcessing>
-                </Combinator>
-              </Expression>
-              <Expression xsi:type="MemberSelector">
-                <Selector>Image</Selector>
-              </Expression>
-              <Expression xsi:type="Combinator">
-                <Combinator xsi:type="cv:Grayscale" />
-              </Expression>
-              <Expression xsi:type="Combinator">
-                <Combinator xsi:type="dsp:Threshold">
-                  <dsp:ThresholdValue>250</dsp:ThresholdValue>
-                  <dsp:MaxValue>255</dsp:MaxValue>
-                  <dsp:ThresholdType>Binary</dsp:ThresholdType>
-                </Combinator>
-              </Expression>
-              <Expression xsi:type="Combinator">
-                <Combinator xsi:type="cv:FindContours">
-                  <cv:Mode>External</cv:Mode>
-                  <cv:Method>ChainApproxNone</cv:Method>
-                  <cv:Offset>
-                    <cv:X>0</cv:X>
-                    <cv:Y>0</cv:Y>
-                  </cv:Offset>
-                  <cv:MinArea xsi:nil="true" />
-                  <cv:MaxArea xsi:nil="true" />
-                </Combinator>
-              </Expression>
-              <Expression xsi:type="Combinator">
-                <Combinator xsi:type="cv:BinaryRegionAnalysis" />
-              </Expression>
-              <Expression xsi:type="Combinator">
-                <Combinator xsi:type="cv:LargestBinaryRegion" />
-              </Expression>
-              <Expression xsi:type="Combinator">
-                <Combinator xsi:type="cv:Centroid" />
-              </Expression>
-              <Expression xsi:type="Combinator">
-                <Combinator xsi:type="wie:KeyDown">
-                  <wie:Filter>W</wie:Filter>
-                  <wie:SuppressRepetitions>true</wie:SuppressRepetitions>
-                </Combinator>
-              </Expression>
-              <Expression xsi:type="Combinator">
-                <Combinator xsi:type="rx:Sample" />
-              </Expression>
-              <Expression xsi:type="Combinator">
-                <Combinator xsi:type="p1:AVA_PixelScale">
-                  <p1:PhysicalDistanceMm>70</p1:PhysicalDistanceMm>
-                </Combinator>
-              </Expression>
-            </Nodes>
-            <Edges>
-              <Edge From="0" To="1" Label="Source1" />
-              <Edge From="1" To="2" Label="Source1" />
-              <Edge From="2" To="3" Label="Source1" />
-              <Edge From="3" To="4" Label="Source1" />
-              <Edge From="4" To="5" Label="Source1" />
-              <Edge From="5" To="6" Label="Source1" />
-              <Edge From="6" To="7" Label="Source1" />
-              <Edge From="7" To="9" Label="Source1" />
-              <Edge From="8" To="9" Label="Source2" />
-              <Edge From="9" To="10" Label="Source1" />
-            </Edges>
-          </Workflow>
-        </Builder>
-      </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>LEDMapping</Name>
         <Description>Press L: lights each LED in turn, records its camera centroid, and fits a pixel-to-mm map from the LED spacing. Set the grid and spacing on AVA_LEDMapper.</Description>
@@ -1837,6 +1763,37 @@ Item4 as ExposureTime)</scr:Expression>
             <Edge From="9" To="10" Label="Source1" />
             <Edge From="10" To="11" Label="Source1" />
             <Edge From="11" To="12" Label="Source2" />
+          </Edges>
+        </Workflow>
+      </Expression>
+      <Expression xsi:type="GroupWorkflow">
+        <Name>LEDPicker</Name>
+        <Description>Press R to open a window with one dot per LED from led_map.json (R again brings it to the front). Click dots to select, then R/G/U/W to light them red/green/blue/white, K = selected off, A = all, C = clear selection, X/Esc = blackout. The window needs focus for the keys.</Description>
+        <Workflow>
+          <Nodes>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="wie:KeyDown">
+                <wie:Filter>R</wie:Filter>
+                <wie:SuppressRepetitions>true</wie:SuppressRepetitions>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p1:AVA_LEDPicker">
+                <p1:MapPath>led_map.json</p1:MapPath>
+                <p1:FirmwareLedCount>16</p1:FirmwareLedCount>
+                <p1:UsePhysicalLayout>true</p1:UsePhysicalLayout>
+                <p1:Brightness>255</p1:Brightness>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="port:SerialWrite">
+                <port:PortName>ArduinoPort</port:PortName>
+              </Combinator>
+            </Expression>
+          </Nodes>
+          <Edges>
+            <Edge From="0" To="1" Label="Source1" />
+            <Edge From="1" To="2" Label="Source1" />
           </Edges>
         </Workflow>
       </Expression>
