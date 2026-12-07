@@ -1671,7 +1671,7 @@ Item4 as ExposureTime)</scr:Expression>
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>LEDMapping</Name>
-        <Description>Press L: lights each LED in turn, records its camera centroid, and fits a pixel-to-mm map from the LED spacing. Set the grid and spacing on AVA_LEDMapper.</Description>
+        <Description>Press L: checks the camera with all LEDs off, then lights LED 0, 1, 2... in turn and records each one's camera centroid, stopping once a few in a row are not seen. Works out the rows and columns from the camera image and fits a pixel-to-mm map. Set only the LED spacing (SpacingMm) on AVA_LEDMapper.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="Combinator">
@@ -1682,8 +1682,11 @@ Item4 as ExposureTime)</scr:Expression>
             </Expression>
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="p1:AVA_LEDSweep">
-                <p1:LedCount>16</p1:LedCount>
+                <p1:MaxLeds>400</p1:MaxLeds>
+                <p1:StopAfterMisses>3</p1:StopAfterMisses>
                 <p1:DelayMs>1000</p1:DelayMs>
+                <p1:SettleMs>300</p1:SettleMs>
+                <p1:MinSamples>3</p1:MinSamples>
                 <p1:ColourR>255</p1:ColourR>
                 <p1:ColourG>255</p1:ColourG>
                 <p1:ColourB>255</p1:ColourB>
@@ -1739,13 +1742,7 @@ Item4 as ExposureTime)</scr:Expression>
             </Expression>
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="p1:AVA_LEDMapper">
-                <p1:Columns>4</p1:Columns>
-                <p1:Rows>4</p1:Rows>
-                <p1:SpacingXMm>20</p1:SpacingXMm>
-                <p1:SpacingYMm>20</p1:SpacingYMm>
-                <p1:Serpentine>false</p1:Serpentine>
-                <p1:SettleMs>300</p1:SettleMs>
-                <p1:MinSamples>3</p1:MinSamples>
+                <p1:SpacingMm>20</p1:SpacingMm>
                 <p1:OutputPath>led_map.json</p1:OutputPath>
               </Combinator>
             </Expression>
@@ -1762,13 +1759,13 @@ Item4 as ExposureTime)</scr:Expression>
             <Edge From="8" To="9" Label="Source1" />
             <Edge From="9" To="10" Label="Source1" />
             <Edge From="10" To="11" Label="Source1" />
-            <Edge From="11" To="12" Label="Source2" />
+            <Edge From="11" To="1" Label="Source2" />
           </Edges>
         </Workflow>
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>LEDPicker</Name>
-        <Description>Press R to open a window with one dot per LED from led_map.json (R again brings it to the front). Click dots to select, then R/G/U/W to light them red/green/blue/white, K = selected off, A = all, C = clear selection, X/Esc = blackout. The window needs focus for the keys.</Description>
+        <Description>Press R to open a window of the LEDs in led_map.json (R again brings it to the front). It starts on an overview of the tiles (LedsPerTile LEDs each, along the chain): click a tile to see its LEDs, Backspace or Back to return. Click dots to select, then R/G/U/W to light them red/green/blue/white, K = selected off, A = all, C = clear selection, X/Esc = blackout. The window needs focus for the keys.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="Combinator">
@@ -1780,7 +1777,8 @@ Item4 as ExposureTime)</scr:Expression>
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="p1:AVA_LEDPicker">
                 <p1:MapPath>led_map.json</p1:MapPath>
-                <p1:FirmwareLedCount>16</p1:FirmwareLedCount>
+                <p1:FirmwareLedCount>400</p1:FirmwareLedCount>
+                <p1:LedsPerTile>16</p1:LedsPerTile>
                 <p1:UsePhysicalLayout>true</p1:UsePhysicalLayout>
                 <p1:Brightness>255</p1:Brightness>
               </Combinator>

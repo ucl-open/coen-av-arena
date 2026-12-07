@@ -1,36 +1,41 @@
 // AVA_LEDMapper.cs
 // Builds a map of where each LED is, both in camera pixels and in physical mm.
+// It needs no rows, columns or LED count: it works the grid out from where the
+// camera saw the LEDs, so it copes with any number of tiles, in any order.
 //
-// Inputs (two edges into this node):
-//   Source1: AVA_LEDStep stream from AVA_LEDSweep (which LED is on, and when)
-//   Source2: Point2f centroid stream from the camera (Centroid node)
+// Input: the AVA_LEDStep stream from AVA_LEDSweep, which carries the measured
+// camera centroid of each LED.
 //
-// For every LED step it waits SettleMs (for the serial command, the LED and the
-// camera to catch up), then averages every valid centroid until the next step.
-// That average is the LED's pixel position.
+// Working out the grid, once the sweep ends:
+//   1. The LED spacing in pixels is the median distance from each LED to its
+//      nearest neighbour.
+//   2. The grid's angle in the image is the average direction of the links
+//      between neighbours (folded to within +/-45 degrees, so the grid axes are
+//      the ones closest to the image axes).
+//   3. The LEDs are joined by their shortest links (a minimum spanning tree), and
+//      each link is rounded to a whole number of grid steps. Stepping along short
+//      links keeps the rounding right even when the camera sees the arena at a
+//      slight angle, and across a gap between tiles.
+// Column 0 is the left of the straightened camera image and row 0 the top. The
+// physical origin is the centre of the grid, +X to the right, +Y up the image.
+// The tiles must sit on one regular grid with the same LED spacing (SpacingMm).
 //
-// The physical position of each LED comes from the grid layout properties
-// (Columns, Rows, SpacingXMm, SpacingYMm). Origin is the centre of the grid,
-// +X runs along a row (increasing LED index), +Y runs from the last row to row 0.
-//
-// When the sweep ends it fits a homography (a perspective-correct 2D map)
-// from pixels to mm, so any pixel position, e.g. the animal's centroid, can be
+// When the grid is known it fits a homography (a perspective-correct 2D map) from
+// pixels to mm, so any pixel position, e.g. the animal's centroid, can be
 // converted to mm with map.PixelToMm(point).
 //
 // Output: an AVA_LEDMap after every LED (IsComplete = false, for live progress),
-// and once more when the sweep ends (IsComplete = true, with the fit). If
-// OutputPath is set, the completed map is also saved there as JSON.
+// and once more when the sweep ends (IsComplete = true, with the grid and the fit).
+// If OutputPath is set and the sweep found any LEDs, the completed map is also
+// saved there as JSON.
 //
 // Workflow wiring:
-//   AVA_LEDSweep ──────────────────→ AVA_LEDMapper (Source1)
-//   Camera → ... → Centroid ───────→ AVA_LEDMapper (Source2)
+//   AVA_LEDSweep ──→ AVA_LEDMapper
 
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
-using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Bonsai;
 using Newtonsoft.Json;
@@ -39,7 +44,11 @@ using OpenCV.Net;
 public class AVA_LEDPoint
 {
     public int Index { get; set; }
+
+    [Description("Grid row worked out from the camera image (0 = top), or -1 if the LED was not seen.")]
     public int Row { get; set; }
+
+    [Description("Grid column worked out from the camera image (0 = left), or -1 if the LED was not seen.")]
     public int Column { get; set; }
 
     [Description("False if no valid centroid was seen while this LED was on.")]
@@ -54,10 +63,11 @@ public class AVA_LEDPoint
     [Description("Standard deviation of the centroid over the averaged frames, in pixels. Large values mean the blob was jumping around.")]
     public double PixelStd { get; set; }
 
+    [Description("Position on the grid in mm, from its centre. NaN if the LED was not seen.")]
     public double PhysicalXMm { get; set; }
     public double PhysicalYMm { get; set; }
 
-    [Description("Distance in mm between the known physical position and where the fitted map puts this LED's pixel centroid. NaN until the fit exists.")]
+    [Description("Distance in mm between the grid position and where the fitted map puts this LED's pixel centroid. NaN until the fit exists.")]
     public double ResidualMm { get; set; }
 
     public override string ToString()
@@ -75,26 +85,43 @@ public class AVA_LEDMap
         Points = new List<AVA_LEDPoint>();
         RmsErrorMm = double.NaN;
         MeanMmPerPixel = double.NaN;
+        GridAngleDeg = double.NaN;
+        SpacingPx = double.NaN;
     }
 
     [Description("False while the sweep is still running; true on the final map.")]
     public bool IsComplete { get; set; }
 
     public DateTime Timestamp { get; set; }
+
+    [Description("Number of LEDs in the chain the sweep found (LED 0 to the last one seen).")]
+    public int LedCount { get; set; }
+
+    [Description("Grid size worked out from the camera image.")]
     public int Columns { get; set; }
     public int Rows { get; set; }
+
     public double SpacingXMm { get; set; }
     public double SpacingYMm { get; set; }
 
+    [Description("LED spacing seen by the camera, in pixels.")]
+    public double SpacingPx { get; set; }
+
+    [Description("Angle of the grid's rows in the camera image, in degrees.")]
+    public double GridAngleDeg { get; set; }
+
+    [Description("How the sweep and the grid fit went, in words.")]
+    public string Status { get; set; }
+
     public List<AVA_LEDPoint> Points { get; set; }
 
-    [Description("3x3 homography (row-major) taking pixel (x,y,1) to mm. Null if fewer than 4 LEDs were detected.")]
+    [Description("3x3 homography (row-major) taking pixel (x,y,1) to mm. Null if there was no fit.")]
     public double[] PixelToMmHomography { get; set; }
 
-    [Description("3x3 homography (row-major) taking mm (x,y,1) to pixels. Null if fewer than 4 LEDs were detected.")]
+    [Description("3x3 homography (row-major) taking mm (x,y,1) to pixels. Null if there was no fit.")]
     public double[] MmToPixelHomography { get; set; }
 
-    [Description("Root-mean-square distance between the known LED positions and the fitted map, in mm. A good fit is a small fraction of the LED spacing.")]
+    [Description("Root-mean-square distance between the grid positions and the fitted map, in mm. A good fit is a small fraction of the LED spacing.")]
     public double RmsErrorMm { get; set; }
 
     [Description("Average size of one pixel in mm near the LEDs. Only an approximation if the camera is tilted; use PixelToMm for exact conversion.")]
@@ -124,39 +151,18 @@ public class AVA_LEDMap
     public override string ToString()
     {
         if (!IsComplete)
-            return string.Format("Mapping... {0} LEDs measured, {1} detected", Points.Count, DetectedCount);
-        if (!HasFit)
-            return string.Format("Map FAILED: only {0}/{1} LEDs detected (need 4)", DetectedCount, Points.Count);
-        return string.Format("Map done: {0}/{1} LEDs, RMS error {2:F2} mm, ~{3:F3} mm/px",
-            DetectedCount, Points.Count, RmsErrorMm, MeanMmPerPixel);
+            return string.Format("Mapping... {0} LEDs measured, {1} seen", Points.Count, DetectedCount);
+        return Status;
     }
 }
 
 [Combinator]
-[WorkflowElementCategory(ElementCategory.Combinator)]
-[Description("Records the camera centroid of each LED during an AVA_LEDSweep and builds a pixel<->mm map from the known LED spacing. Source1 = AVA_LEDSweep, Source2 = centroid (Point2f).")]
+[WorkflowElementCategory(ElementCategory.Transform)]
+[Description("Collects the camera centroid of each LED from AVA_LEDSweep, works out the LED grid (rows and columns) from the image and builds a pixel<->mm map. Only the LED spacing is needed.")]
 public class AVA_LEDMapper
 {
-    [Description("Number of LEDs per row (along the strip direction).")]
-    public int Columns { get; set; }
-
-    [Description("Number of rows.")]
-    public int Rows { get; set; }
-
-    [Description("Physical distance between neighbouring LEDs in the same row, centre to centre, in mm.")]
-    public double SpacingXMm { get; set; }
-
-    [Description("Physical distance between neighbouring rows, centre to centre, in mm.")]
-    public double SpacingYMm { get; set; }
-
-    [Description("True if the LED strip zig-zags (odd rows run right-to-left). False if every row starts on the same side.")]
-    public bool Serpentine { get; set; }
-
-    [Description("Time to wait after each LED turns on before using centroids, in ms. Covers serial, LED and camera latency. Must be shorter than AVA_LEDSweep.DelayMs.")]
-    public int SettleMs { get; set; }
-
-    [Description("Minimum number of valid centroid frames needed to count an LED as detected.")]
-    public int MinSamples { get; set; }
+    [Description("Distance between neighbouring LEDs, centre to centre, in mm. The same in both directions and on every tile.")]
+    public double SpacingMm { get; set; }
 
     [Description("If set, the completed map is saved to this file as JSON. Leave empty to not save.")]
     [Editor("Bonsai.Design.SaveFileNameEditor, Bonsai.Design", "System.Drawing.Design.UITypeEditor, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")]
@@ -164,157 +170,122 @@ public class AVA_LEDMapper
 
     public AVA_LEDMapper()
     {
-        Columns = 4;
-        Rows = 4;
-        SpacingXMm = 25;
-        SpacingYMm = 25;
-        Serpentine = false;
-        SettleMs = 300;
-        MinSamples = 3;
+        SpacingMm = 20;
         OutputPath = "";
     }
 
-    public IObservable<AVA_LEDMap> Process(IObservable<AVA_LEDStep> steps, IObservable<Point2f> centroids)
+    public IObservable<AVA_LEDMap> Process(IObservable<AVA_LEDStep> steps)
     {
-        return Observable.Create<AVA_LEDMap>(observer =>
+        return Observable.Defer(() =>
         {
-            var gate = new object();
-            AVA_LEDStep current = null;
-            long stepStart = 0;
-            double sumX = 0, sumY = 0, sumSq = 0;
-            int count = 0;
             var points = new List<AVA_LEDPoint>();
-            long settleTicks = 0;
-
-            Action finishCurrentLed = () =>
+            return steps.SelectMany(step =>
             {
-                if (current == null) return;
-                var point = MakePoint(current.Index);
-                point.Samples = count;
-                point.Detected = count >= Math.Max(1, MinSamples);
-                if (count > 0)
+                if (step.Previous != null && step.Previous.Index >= 0)
+                    points.Add(step.Previous);
+
+                if (step.IsFinal)
                 {
-                    point.PixelX = sumX / count;
-                    point.PixelY = sumY / count;
-                    double variance = sumSq / count - (point.PixelX * point.PixelX + point.PixelY * point.PixelY);
-                    point.PixelStd = Math.Sqrt(Math.Max(0, variance));
+                    var found = new List<AVA_LEDPoint>();
+                    foreach (var p in points)
+                        if (p.Index < step.LedCount) found.Add(p);
+                    points = new List<AVA_LEDPoint>();
+
+                    var map = BuildMap(found, step.LedCount, step.Status);
+                    if (step.LedCount > 0) Save(map);
+                    Console.WriteLine("AVA_LEDMapper: " + map.Status);
+                    return Observable.Return(map);
                 }
-                else
+
+                if (step.Index == -1)
                 {
-                    point.PixelX = point.PixelY = point.PixelStd = double.NaN;
+                    points = new List<AVA_LEDPoint>(); // new sweep
+                    return Observable.Empty<AVA_LEDMap>();
                 }
-                points.Add(point);
-                current = null;
-            };
 
-            var stepSubscription = steps.Subscribe(step =>
-            {
-                lock (gate)
+                if (points.Count == 0) return Observable.Empty<AVA_LEDMap>();
+                return Observable.Return(new AVA_LEDMap
                 {
-                    finishCurrentLed();
-
-                    if (step.IsFinal)
-                    {
-                        var map = BuildMap(points, true);
-                        points = new List<AVA_LEDPoint>();
-                        Save(map);
-                        observer.OnNext(map);
-                        return;
-                    }
-
-                    if (step.Index == 0)
-                        points = new List<AVA_LEDPoint>(); // new sweep
-
-                    current = step;
-                    stepStart = Stopwatch.GetTimestamp();
-                    settleTicks = (long)(Stopwatch.Frequency * (SettleMs / 1000.0));
-                    sumX = sumY = sumSq = 0;
-                    count = 0;
-
-                    if (points.Count > 0)
-                        observer.OnNext(BuildMap(points, false));
-                }
-            }, observer.OnError);
-
-            var centroidSubscription = centroids.Subscribe(c =>
-            {
-                lock (gate)
-                {
-                    if (current == null) return;
-                    if (Stopwatch.GetTimestamp() - stepStart < settleTicks) return;
-                    if (float.IsNaN(c.X) || float.IsNaN(c.Y) || float.IsInfinity(c.X) || float.IsInfinity(c.Y)) return;
-                    sumX += c.X;
-                    sumY += c.Y;
-                    sumSq += (double)c.X * c.X + (double)c.Y * c.Y;
-                    count++;
-                }
-            }, observer.OnError);
-
-            return new CompositeDisposable(stepSubscription, centroidSubscription);
+                    Timestamp = DateTime.Now,
+                    Points = new List<AVA_LEDPoint>(points)
+                });
+            });
         });
     }
 
-    AVA_LEDPoint MakePoint(int index)
+    // Public so it can be tested away from a rig: points carry Index and the pixel
+    // measurement; Row, Column and the physical positions are filled in here.
+    public AVA_LEDMap BuildMap(List<AVA_LEDPoint> points, int ledCount, string sweepStatus)
     {
-        int cols = Math.Max(1, Columns);
-        int rows = Math.Max(1, Rows);
-        int row = index / cols;
-        int col = index % cols;
-        if (Serpentine && row % 2 == 1)
-            col = cols - 1 - col;
-
-        return new AVA_LEDPoint
-        {
-            Index = index,
-            Row = row,
-            Column = col,
-            PhysicalXMm = (col - (cols - 1) / 2.0) * SpacingXMm,
-            PhysicalYMm = ((rows - 1) / 2.0 - row) * SpacingYMm,
-            ResidualMm = double.NaN
-        };
-    }
-
-    AVA_LEDMap BuildMap(List<AVA_LEDPoint> points, bool complete)
-    {
+        double spacing = SpacingMm;
         var map = new AVA_LEDMap
         {
-            IsComplete = complete,
+            IsComplete = true,
             Timestamp = DateTime.Now,
-            Columns = Columns,
-            Rows = Rows,
-            SpacingXMm = SpacingXMm,
-            SpacingYMm = SpacingYMm,
-            Points = new List<AVA_LEDPoint>(points)
+            LedCount = ledCount,
+            SpacingXMm = spacing,
+            SpacingYMm = spacing,
+            Points = points
         };
-        if (!complete) return map;
 
-        var pixel = new List<double[]>();
-        var physical = new List<double[]>();
+        var seen = new List<AVA_LEDPoint>();
         foreach (var p in points)
         {
-            if (!p.Detected) continue;
+            p.Row = p.Column = -1;
+            p.PhysicalXMm = p.PhysicalYMm = p.ResidualMm = double.NaN;
+            if (p.Detected) seen.Add(p);
+        }
+
+        var notes = new List<string>();
+        if (!string.IsNullOrEmpty(sweepStatus)) notes.Add(sweepStatus);
+        if (points.Count > seen.Count)
+        {
+            var missing = new List<string>();
+            foreach (var p in points) if (!p.Detected) missing.Add(p.Index.ToString());
+            notes.Add(string.Format("Not seen: LED {0}.", string.Join(", ", missing)));
+        }
+
+        string gridNote = AVA_LEDGrid.Assign(seen, spacing, map);
+        if (gridNote != null) notes.Add(gridNote);
+
+        if (map.Rows >= 2 && map.Columns >= 2 && seen.Count >= 4)
+            Fit(map, seen);
+        else if (seen.Count > 0)
+            notes.Add("No pixel-to-mm fit: it needs LEDs in at least 2 rows and 2 columns.");
+
+        if (map.HasFit)
+            notes.Add(string.Format("Grid {0} x {1}, RMS error {2:F2} mm, ~{3:F3} mm/px.", map.Columns, map.Rows, map.RmsErrorMm, map.MeanMmPerPixel));
+        map.Status = string.Join(" ", notes);
+        return map;
+    }
+
+    static void Fit(AVA_LEDMap map, List<AVA_LEDPoint> seen)
+    {
+        var pixel = new List<double[]>();
+        var physical = new List<double[]>();
+        foreach (var p in seen)
+        {
             pixel.Add(new[] { p.PixelX, p.PixelY });
             physical.Add(new[] { p.PhysicalXMm, p.PhysicalYMm });
         }
-        if (pixel.Count < 4) return map;
 
         var h = AVA_Homography.Fit(pixel, physical);
-        if (h == null) return map;
+        if (h == null) return;
+        var inverse = AVA_Homography.Invert(h);
+        if (inverse == null) return;
         map.PixelToMmHomography = h;
-        map.MmToPixelHomography = AVA_Homography.Invert(h);
+        map.MmToPixelHomography = inverse;
 
         double sumSq = 0;
-        foreach (var p in map.Points)
+        foreach (var p in seen)
         {
-            if (!p.Detected) continue;
             var mm = AVA_Homography.Apply(h, new Point2f((float)p.PixelX, (float)p.PixelY));
             double dx = mm.X - p.PhysicalXMm, dy = mm.Y - p.PhysicalYMm;
             p.ResidualMm = Math.Sqrt(dx * dx + dy * dy);
             sumSq += dx * dx + dy * dy;
         }
-        map.RmsErrorMm = Math.Sqrt(sumSq / pixel.Count);
-        map.MeanMmPerPixel = MeanScale(map.Points);
-        return map;
+        map.RmsErrorMm = Math.Sqrt(sumSq / seen.Count);
+        map.MeanMmPerPixel = MeanScale(seen);
     }
 
     // Mean of (mm distance / pixel distance) over all detected neighbouring pairs.
@@ -322,7 +293,7 @@ public class AVA_LEDMapper
     {
         var byCell = new Dictionary<long, AVA_LEDPoint>();
         foreach (var p in points)
-            if (p.Detected) byCell[((long)p.Row << 32) | (uint)p.Column] = p;
+            byCell[((long)p.Row << 32) | (uint)p.Column] = p;
 
         double sum = 0;
         int n = 0;
@@ -356,6 +327,138 @@ public class AVA_LEDMapper
             // Don't kill the workflow over a bad path; the map is still emitted.
             Console.Error.WriteLine("AVA_LEDMapper: could not save map to {0}: {1}", OutputPath, ex.Message);
         }
+    }
+}
+
+// Works out each seen LED's grid row and column from its pixel position alone.
+public static class AVA_LEDGrid
+{
+    // Fills Row, Column, PhysicalXMm, PhysicalYMm of 'seen' and the grid fields of
+    // 'map'. Returns a note for the status line, or null if all went well.
+    public static string Assign(List<AVA_LEDPoint> seen, double spacingMm, AVA_LEDMap map)
+    {
+        int n = seen.Count;
+        if (n == 0) return null;
+
+        // 1. Spacing in pixels: median nearest-neighbour distance.
+        var nearest = new double[n];
+        for (int i = 0; i < n; i++)
+        {
+            nearest[i] = double.MaxValue;
+            for (int j = 0; j < n; j++)
+                if (i != j) nearest[i] = Math.Min(nearest[i], Distance(seen[i], seen[j]));
+        }
+        double pitch = n > 1 ? Median(nearest) : 1;
+        if (n > 1 && pitch < 1e-6)
+            return "No grid: two LEDs were seen at the same place.";
+
+        // 2. Grid angle: average direction of neighbour links, folded by 90 degrees
+        //    (angles x4 on the unit circle, so 0, 90, 180 and 270 all agree).
+        double c4 = 0, s4 = 0;
+        for (int i = 0; i < n; i++)
+            for (int j = i + 1; j < n; j++)
+            {
+                double d = Distance(seen[i], seen[j]);
+                if (d < 0.7 * pitch || d > 1.3 * pitch) continue;
+                double a = Math.Atan2(seen[j].PixelY - seen[i].PixelY, seen[j].PixelX - seen[i].PixelX);
+                c4 += Math.Cos(4 * a);
+                s4 += Math.Sin(4 * a);
+            }
+        double angle = (c4 == 0 && s4 == 0) ? 0 : Math.Atan2(s4, c4) / 4;
+        double cos = Math.Cos(angle), sin = Math.Sin(angle);
+
+        // Straightened position in grid steps: rotate by -angle, divide by the pitch.
+        var u = new double[n];
+        var v = new double[n];
+        for (int i = 0; i < n; i++)
+        {
+            u[i] = (seen[i].PixelX * cos + seen[i].PixelY * sin) / pitch;
+            v[i] = (-seen[i].PixelX * sin + seen[i].PixelY * cos) / pitch;
+        }
+
+        // 3. Minimum spanning tree (Prim), rounding each link to whole grid steps.
+        var col = new int[n];
+        var row = new int[n];
+        var inTree = new bool[n];
+        var best = new double[n];
+        var parent = new int[n];
+        for (int i = 0; i < n; i++) { best[i] = double.MaxValue; parent[i] = -1; }
+        best[0] = 0;
+        int longLinks = 0;
+        for (int k = 0; k < n; k++)
+        {
+            int next = -1;
+            for (int i = 0; i < n; i++)
+                if (!inTree[i] && (next < 0 || best[i] < best[next])) next = i;
+            inTree[next] = true;
+            int from = parent[next];
+            if (from >= 0)
+            {
+                col[next] = col[from] + (int)Math.Round(u[next] - u[from]);
+                row[next] = row[from] + (int)Math.Round(v[next] - v[from]);
+                if (best[next] > 1.6 * pitch) longLinks++;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                if (inTree[i]) continue;
+                double d = Distance(seen[next], seen[i]);
+                if (d < best[i]) { best[i] = d; parent[i] = next; }
+            }
+        }
+
+        int minC = int.MaxValue, maxC = int.MinValue, minR = int.MaxValue, maxR = int.MinValue;
+        for (int i = 0; i < n; i++)
+        {
+            minC = Math.Min(minC, col[i]); maxC = Math.Max(maxC, col[i]);
+            minR = Math.Min(minR, row[i]); maxR = Math.Max(maxR, row[i]);
+        }
+        int cols = maxC - minC + 1, rows = maxR - minR + 1;
+
+        var cells = new Dictionary<long, int>();
+        var clashes = new List<string>();
+        for (int i = 0; i < n; i++)
+        {
+            var p = seen[i];
+            p.Column = col[i] - minC;
+            p.Row = row[i] - minR;
+            p.PhysicalXMm = (p.Column - (cols - 1) / 2.0) * spacingMm;
+            p.PhysicalYMm = ((rows - 1) / 2.0 - p.Row) * spacingMm;
+
+            long key = ((long)p.Row << 32) | (uint)p.Column;
+            int other;
+            if (cells.TryGetValue(key, out other))
+                clashes.Add(string.Format("{0} and {1}", other, p.Index));
+            else
+                cells[key] = p.Index;
+        }
+
+        map.Columns = cols;
+        map.Rows = rows;
+        map.SpacingPx = n > 1 ? pitch : double.NaN;
+        map.GridAngleDeg = angle * 180 / Math.PI;
+
+        var notes = new List<string>();
+        if (clashes.Count > 0)
+            notes.Add(string.Format("WARNING: LEDs landed on the same grid spot ({0}); the grid is not regular or the camera saw something else.", string.Join("; ", clashes)));
+        if (longLinks > 0)
+            notes.Add(string.Format("{0} gap(s) wider than one LED spacing were bridged; check the residuals there.", longLinks));
+        if (Math.Abs(Math.Abs(map.GridAngleDeg) - 45) < 5)
+            notes.Add("The grid is at about 45 degrees in the camera image, so which way is rows and which is columns is a guess.");
+        return notes.Count > 0 ? string.Join(" ", notes) : null;
+    }
+
+    static double Distance(AVA_LEDPoint a, AVA_LEDPoint b)
+    {
+        double dx = a.PixelX - b.PixelX, dy = a.PixelY - b.PixelY;
+        return Math.Sqrt(dx * dx + dy * dy);
+    }
+
+    static double Median(double[] values)
+    {
+        var sorted = (double[])values.Clone();
+        Array.Sort(sorted);
+        int m = sorted.Length / 2;
+        return sorted.Length % 2 == 1 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2;
     }
 }
 
